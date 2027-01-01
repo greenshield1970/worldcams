@@ -72,6 +72,19 @@ def ensure_vendor():
             f.write(data)
 
 
+ICONS = ("icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-32.png", "favicon.svg")
+
+
+def ensure_icons():
+    """Regenerate the PWA icons when the repo has no PNG icons checked in."""
+    idir = os.path.join(SITE, "icons")
+    if all(os.path.exists(os.path.join(idir, n)) for n in ICONS):
+        return
+    import subprocess
+    print("  icons: regenerating with make_icons.py", flush=True)
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "make_icons.py")], check=True)
+
+
 def main():
     countries = load_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "countries.json"), {})
     unprobed = load_json(os.path.join(DATA, "unprobed.json"), [])
@@ -183,6 +196,7 @@ def main():
 
     # ---- copy the site shell into dist/ ---------------------------------
     ensure_vendor()
+    ensure_icons()
     for name in os.listdir(SITE):
         s = os.path.join(SITE, name)
         d = os.path.join(DIST, name)
