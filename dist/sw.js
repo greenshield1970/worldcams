@@ -1,8 +1,8 @@
 /* WorldCams service worker: caches the app shell and recently viewed map tiles. */
-var VERSION = 'worldcams-202701011851';
+var VERSION = 'worldcams-202701011914';
 var SHELL = [
   '/', '/index.html', '/about.html', '/manifest.json',
-  '/assets/styles.css', '/assets/app.js?v=20270101',
+  '/assets/styles.css?v=20270102', '/assets/app.js?v=20270102',
   '/vendor/leaflet.js', '/vendor/leaflet.css', '/vendor/markercluster.js',
   '/vendor/markercluster.css', '/vendor/markercluster.default.css', '/vendor/hls.min.js',
   '/icons/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'
