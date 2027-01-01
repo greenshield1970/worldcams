@@ -24,6 +24,7 @@
   var sourceName = {};
   var state = {
     q: '', country: '', category: '', publisher: '', type: '', live: false,
+    favsOnly: false,          // true = show only saved favorites
     mode: 'tiles',            // 'tiles' | 'results'
     results: null,            // array of records in result mode
     resultSig: '',
@@ -103,6 +104,74 @@
     return (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
+  // ---------- Favorites (browser only) -----------------------------------
+  // One list of camera ids, saved in localStorage. Nothing is sent anywhere.
+  var FAV_KEY = 'worldcams.favorites.v1';
+  var favs = readFavs();
+
+  function readFavs() {
+    var map = {};
+    try {
+      var raw = window.localStorage.getItem(FAV_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) arr.forEach(function (id) { if (id != null) map[String(id)] = true; });
+    } catch (e) { /* storage is off or the value is bad: start with an empty list */ }
+    return map;
+  }
+  function writeFavs() {
+    try { window.localStorage.setItem(FAV_KEY, JSON.stringify(Object.keys(favs))); } catch (e) { /* ignore */ }
+  }
+  function isFav(id) { return favs[String(id)] === true; }
+  function favCount() { return Object.keys(favs).length; }
+  function toggleFav(id) {
+    id = String(id);
+    if (favs[id]) delete favs[id]; else favs[id] = true;
+    writeFavs();
+    refreshFavUI();
+    return !!favs[id];
+  }
+  function updatePlayerFav() {
+    var b = $('pFav');
+    if (!b) return;
+    var on = currentRec ? isFav(currentRec.i) : false;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.title = on ? 'Remove from favorites' : 'Add to favorites';
+    b.querySelector('.star').textContent = on ? '★' : '☆';
+    b.querySelector('.fav-txt').textContent = on ? 'Saved to favorites' : 'Add to favorites';
+  }
+  function updateFavMarkers() {
+    function upd(m) {
+      var el = m.getElement && m.getElement();
+      if (el) el.classList.toggle('fav', isFav(m._camId));
+    }
+    tileMarkers.forEach(function (list) { list.forEach(upd); });
+    resultMarkers.forEach(upd);
+  }
+  function refreshFavUI() {
+    document.querySelectorAll('#results .star-btn').forEach(function (b) {
+      var on = isFav(b.dataset.favId);
+      b.textContent = on ? '★' : '☆';
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.title = on ? 'Remove from favorites' : 'Add to favorites';
+      if (b.parentNode && b.parentNode.classList) b.parentNode.classList.toggle('fav', on);
+    });
+    var fc = $('favCount');
+    if (fc) fc.textContent = favCount();
+    var fb = $('favBtn');
+    if (fb) { fb.classList.toggle('on', state.favsOnly); fb.setAttribute('aria-pressed', state.favsOnly ? 'true' : 'false'); }
+    updatePlayerFav();
+    updateFavMarkers();
+    if (state.mode === 'results' && state.favsOnly) runResults();
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== FAV_KEY) return;
+    favs = readFavs();
+    refreshFavUI();
+    updateResultBar();
+  });
+
   // ---------- Map --------------------------------------------------------
   function initMap() {
     map = L.map('map', {
@@ -145,12 +214,13 @@
     });
   }
 
-  function pinIcon(type) {
-    return L.divIcon({ className: 'cam-pin ' + type, html: '<span></span>', iconSize: [14, 14], iconAnchor: [7, 7] });
+  function pinIcon(type, fav) {
+    return L.divIcon({ className: 'cam-pin ' + type + (fav ? ' fav' : ''), html: '<span></span>', iconSize: [14, 14], iconAnchor: [7, 7] });
   }
 
   function makeMarker(rec) {
-    var m = L.marker([rec.a, rec.o], { icon: pinIcon(rec.t), title: rec.n, keyboard: false, riseOnHover: true });
+    var m = L.marker([rec.a, rec.o], { icon: pinIcon(rec.t, isFav(rec.i)), title: rec.n, keyboard: false, riseOnHover: true });
+    m._camId = rec.i;
     m.on('click', function () { openPlayer(rec, m); });
     return m;
   }
@@ -273,7 +343,7 @@
 
   // ---------- Filters, search and results --------------------------------
   function hasFilter() {
-    return !!(state.q || state.country || state.category || state.publisher || state.type);
+    return !!(state.q || state.country || state.category || state.publisher || state.type || state.favsOnly);
   }
 
   function applyState() {
@@ -307,6 +377,7 @@
     for (i = 0; i < allIndex.length; i++) {
       rec = allIndex[i];
       if (state.live && !rec.v) continue;
+      if (state.favsOnly && !isFav(rec.i)) continue;
       if (state.country && rec.k !== state.country) continue;
       if (state.category && rec.c !== state.category) continue;
       if (state.publisher && rec.p !== state.publisher) continue;
@@ -366,9 +437,11 @@
     if (!list.length) {
       showEmptyHint(false);
       var d = el('li', 'empty-hint');
-      d.appendChild(el('p', null, 'No cameras match those filters.'));
+      d.appendChild(el('p', null, state.favsOnly && favCount() === 0
+        ? 'No favorites yet. Tap the star on a camera to save it here.'
+        : 'No cameras match those filters.'));
       var p = el('p');
-      var b = el('button', 'link-btn', 'Clear filters');
+      var b = el('button', 'link-btn', state.favsOnly ? 'Show all cameras' : 'Clear filters');
       b.type = 'button'; b.addEventListener('click', clearAll);
       p.appendChild(b);
       d.appendChild(p);
@@ -386,6 +459,8 @@
 
   function resultRow(rec) {
     var li = document.createElement('li');
+    var fav = isFav(rec.i);
+    if (fav) li.className = 'fav';
     var b = el('button', 'cam-row');
     b.type = 'button';
     b.appendChild(el('i', 'dot ' + rec.t));
@@ -404,6 +479,18 @@
       openPlayer(rec, null);
     });
     li.appendChild(b);
+    var star = el('button', 'star-btn' + (fav ? ' on' : ''), fav ? '★' : '☆');
+    star.type = 'button';
+    star.dataset.favId = rec.i;
+    star.setAttribute('aria-pressed', fav ? 'true' : 'false');
+    star.setAttribute('aria-label', (fav ? 'Remove from favorites: ' : 'Add to favorites: ') + (rec.n || 'camera'));
+    star.title = fav ? 'Remove from favorites' : 'Add to favorites';
+    star.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var on = toggleFav(rec.i);
+      toast(on ? 'Saved to favorites.' : 'Removed from favorites.');
+    });
+    li.appendChild(star);
     return li;
   }
 
@@ -452,7 +539,7 @@
       var n = state.results ? state.results.length : 0;
       rc.innerHTML = '';
       rc.appendChild(el('b', null, fmt(n)));
-      rc.appendChild(document.createTextNode(' camera' + (n === 1 ? '' : 's') + ' found'));
+      rc.appendChild(document.createTextNode(' camera' + (n === 1 ? '' : 's') + (state.favsOnly ? ' in your favorites' : ' found')));
       clear.hidden = !hasFilter() && !state.live;
     } else if (meta) {
       rc.innerHTML = '';
@@ -468,8 +555,12 @@
   function updateFilterUI() {
     var badge = $('filtersBadge');
     var n = 0;
-    if (state.country) n++; if (state.category) n++; if (state.publisher) n++; if (state.type) n++; if (state.q) n++; if (!state.live) n++;
+    if (state.country) n++; if (state.category) n++; if (state.publisher) n++; if (state.type) n++; if (state.q) n++; if (!state.live) n++; if (state.favsOnly) n++;
     badge.hidden = !n; badge.textContent = n;
+    var fb = $('favBtn');
+    if (fb) { fb.classList.toggle('on', state.favsOnly); fb.setAttribute('aria-pressed', state.favsOnly ? 'true' : 'false'); }
+    var fc = $('favCount');
+    if (fc) fc.textContent = favCount();
     $('liveNote').textContent = meta ? '(' + fmt(meta.live) + ' verified)' : '';
     document.querySelectorAll('#typeChips .chip').forEach(function (c) {
       c.classList.toggle('on', c.dataset.type === state.type);
@@ -480,7 +571,7 @@
 
   function clearAll() {
     state.q = ''; state.country = ''; state.category = ''; state.publisher = ''; state.type = '';
-    state.live = false;
+    state.live = false; state.favsOnly = false;
     $('q').value = '';
     $('fCountry').value = ''; $('fCategory').value = ''; $('fPublisher').value = '';
     $('fLive').checked = false;
@@ -524,6 +615,12 @@
 
     $('clearBtn').addEventListener('click', clearAll);
 
+    $('favBtn').addEventListener('click', function () {
+      state.favsOnly = !state.favsOnly;
+      if (state.favsOnly && window.innerWidth <= 820) openMobilePanel();
+      applyState();
+    });
+
     $('filtersBtn').addEventListener('click', function () { openMobilePanel(); });
     $('panelBackdrop').addEventListener('click', closeMobilePanel);
 
@@ -541,6 +638,11 @@
 
     // Player
     $('pClose').addEventListener('click', closePlayer);
+    $('pFav').addEventListener('click', function () {
+      if (!currentRec) return;
+      var on = toggleFav(currentRec.i);
+      toast(on ? 'Saved to favorites.' : 'Removed from favorites.');
+    });
     $('player').addEventListener('click', function (e) { if (e.target.dataset.close) closePlayer(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { if (!$('player').hidden) closePlayer(); else closeMobilePanel(); }
@@ -662,6 +764,7 @@
     } catch (e) { /* ignore */ }
 
     mountPlayer(rec);
+    updatePlayerFav();
     if (window.innerWidth <= 820) openMobilePanelClosed();
   }
 
@@ -740,6 +843,9 @@
     $('pRetry').hidden = true;
   }
 
+  // ---------- Future: recording ------------------------------------------
+  // Recording is not built yet. currentRec holds the open camera (i, u, t, n).
+  // A recorder can hook into mountPlayer / closePlayer and use rec.u and rec.t.
   function mountPlayer(rec) {
     var token = ++playerToken;
     destroyMedia();
