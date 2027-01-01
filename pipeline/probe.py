@@ -65,22 +65,36 @@ def _frameable(headers):
     return True
 
 
+def m3u8_meta(text):
+    """Facts an HLS playlist states about the stream: height, width and audio track."""
+    meta = {}
+    sizes = [(int(w), int(h)) for w, h in re.findall(r"RESOLUTION=(\d+)x(\d+)", text)]
+    if sizes:
+        w, h = max(sizes, key=lambda s: s[1])
+        meta["w"], meta["h"] = w, h
+    if re.search(r"#EXT-X-MEDIA:[^\n]*TYPE=AUDIO", text, re.I) or re.search(
+            r'CODECS="[^"]*(?:mp4a|ac-3|ec-3|opus)[^"]*"', text, re.I):
+        meta["audio"] = True
+    return meta
+
+
 def probe_m3u8(url):
     try:
-        r, body = _get(url, 8, {"Accept": "application/vnd.apple.mpegurl, application/x-mpegURL, */*"}, 2048)
+        r, body = _get(url, 8, {"Accept": "application/vnd.apple.mpegurl, application/x-mpegURL, */*"}, 32768)
         ctype = (r.headers.get("Content-Type") or "").lower()
         text = body.decode("utf-8", "replace")
         if "#EXTM3U" in text:
-            return "ok", "hls playlist"
+            return "ok", "hls playlist", m3u8_meta(text)
         if "html" in ctype or "<html" in text.lower():
-            return "dead", f"not a playlist ({ctype or 'html'})"
-        return "dead", f"no #EXTM3U ({ctype})"
+            return "dead", f"not a playlist ({ctype or 'html'})", None
+        return "dead", f"no #EXTM3U ({ctype})", None
     except urllib.error.HTTPError as e:
-        return ("dead" if e.code in DEAD_STATUS else "unverified"), f"http {e.code}"
+        return ("dead" if e.code in DEAD_STATUS else "unverified"), f"http {e.code}", None
     except (socket.timeout, TimeoutError):
-        return "unverified", "timeout"
+        return "unverified", "timeout", None
     except Exception as e:  # noqa: BLE001
-        return _exc(e)
+        st, detail = _exc(e)
+        return st, detail, None
 
 
 def probe_mjpeg(url):
@@ -168,8 +182,11 @@ PROBES = {"hls": probe_m3u8, "mjpeg": probe_mjpeg, "embed": probe_embed}
 def probe_one(cam):
     fn = PROBES.get(cam["type"])
     if not fn:
-        return "dead", "unsupported type"
-    return fn(cam["url"])
+        return "dead", "unsupported type", None
+    res = fn(cam["url"])
+    if len(res) == 3:
+        return res
+    return res[0], res[1], None
 
 
 def main():
@@ -194,11 +211,17 @@ def main():
         seen.add(u)
         ent = cache.get(u)
         fresh = ent and (now - ent.get("ts", 0)) < args.max_age * 3600
+        prev_meta_only = None
         if fresh and not (args.only_failed and ent.get("status") != "ok"):
-            continue
+            # Fresh HLS entries from older builds have no height/audio facts yet:
+            # fetch the playlist again for the facts only, and keep the live status.
+            if c["type"] == "hls" and ent.get("status") != "dead" and not ent.get("meta_checked"):
+                prev_meta_only = ent
+            else:
+                continue
         if only_types and c["type"] not in only_types:
             continue
-        todo.append((u, c["type"]))
+        todo.append((u, c["type"], prev_meta_only))
     print(f"Probing {len(todo)} streams ({len(seen)} unique; {len(seen) - len(todo)} cached)", flush=True)
 
     done = 0
@@ -206,9 +229,24 @@ def main():
     lock = __import__("threading").Lock()
 
     def work(item):
-        u, typ = item
-        st, detail = PROBES[typ](u)
-        return u, {"status": st, "detail": detail, "ts": time.time(), "type": typ}
+        u, typ, prev = item
+        st, detail, meta = probe_one({"url": u, "type": typ})
+        if prev is not None:
+            ent = dict(prev)
+            ent["meta_checked"] = 1
+            if meta:
+                for k in ("w", "h", "audio"):
+                    if meta.get(k) is not None:
+                        ent[k] = meta[k]
+            return u, ent
+        ent = {"status": st, "detail": detail, "ts": time.time(), "type": typ}
+        if typ == "hls":
+            ent["meta_checked"] = 1
+            if meta:
+                for k in ("w", "h", "audio"):
+                    if meta.get(k) is not None:
+                        ent[k] = meta[k]
+        return u, ent
 
     with concurrent.futures.ThreadPoolExecutor(args.workers) as ex:
         futs = [ex.submit(work, it) for it in todo]
