@@ -172,7 +172,7 @@ is dead and restores what answers again.
 ```
 dist/
   index.html, about.html, manifest.webmanifest, sw.js, icons/, assets/, vendor/
-  data/meta.json             counts by country, category, publisher, source, type
+  data/cams-meta.json        counts by country, category, publisher, source, type
   data/index.json            compact records for search and filters (loaded lazily)
   data/manifest.json         list of tile files that exist
   data/tiles/c_{x}_{y}.json  coarse tiles, 30 degree cells, zoom <= 5
