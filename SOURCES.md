@@ -5,14 +5,14 @@ published by a public publisher. The player loads the publisher's own stream URL
 We do not proxy, record or re-host video, and the catalogue holds no personal data
 or secrets.
 
-Current catalogue (last build, 1 Jan 2027): **26,921 cameras**, **23,261 verified
+Current catalogue (last build, 1 Jan 2027): **26,942 cameras**, **23,282 verified
 live now**, 115 countries, 3 stream types:
 
 | Type | Cameras | Live now |
 | --- | --- | --- |
 | HLS (`.m3u8`) | 17,335 | 14,149 |
 | MJPEG | 2,532 | 2,121 |
-| Publisher embed (YouTube live, player widgets) | 7,054 | 6,991 |
+| Publisher embed (YouTube live, player widgets) | 7,075 | 7,012 |
 
 ## 1. Sources in the catalogue
 
@@ -21,6 +21,7 @@ live now**, 115 countries, 3 stream types:
 | `opencctv` | OpenCCTV public camera catalogue (opencctv.org) | Public JSON API, no separate dataset licence; each camera keeps its publisher credit | 23,559 | 21,259 | `https://opencctv.org/api/cameras/list?feedType=m3u8\|mjpeg\|iframe` (needs the site's own `Referer` header). Name, place, coordinates, category, publisher, stream URL. Publishers include NJTA, Seoul TOPIS, New York 511 (NYSDOT), THB Taiwan, COtrip, SCDOT, Castlerock, ArcGIS public layers, YouTube live channels and others. |
 | `les` | [Live Environment Streams](https://github.com/william-ricchiuti/Live-Environment-Streams) by william-ricchiuti (`streams.geojson`) | **CC BY 4.0** (dataset); per-source licence review in that repo | 2,392 | 1,887 | Only HLS and MJPEG features (6,611 of 6,619; the 8 MP4 files are left out). Name, coordinates, country, source family, attribution. Every record credits the operator and the dataset (`credit` field). |
 | `caltrans` | Caltrans CWWP2 highway CCTV (California DOT) | Public government data feed | 970 | 115 | `https://cwwp2.dot.ca.gov/data/d{1..12}/cctv/cctvStatusD{DD}.json`, HLS `streamingVideoURL` from `wzmedia.dot.ca.gov`. |
+| `house` | Public house cams (curated list in `pipeline/house_cams.json`) | Owner-published public live streams only; no dataset licence, each stream stays the owner's | 21 | 21 | Hand-checked public home streams: bird feeders, garden, kitchen, window, pet rooms, holiday lodge and home weather cameras. The owner's own YouTube live channel or public Nest embed is the stream URL; the owner's page is linked from the player. |
 
 ### What the Live Environment Streams dataset added (kept cams by operator)
 
@@ -51,6 +52,40 @@ stream URL as an OpenCCTV or Caltrans camera and were merged (not counted twice)
 Of the remaining 3,276 new streams, 1,887 answered the live check (`ok`), 505
 answered but were not confirmed (kept as "unverified"), and 884 failed the live
 check (connection refused, 404, bad certificate, not a playlist) and were dropped.
+
+### What the `house` source added (owner-published home cams)
+
+The house cams are a new **House** category (filterable with search, country and
+publisher like the other categories). Each entry was verified live at build time
+before it was kept:
+
+| Kind | Cams | Owners |
+| --- | --- | --- |
+| Bird feeder / backyard | 10 | Nashville Bird Cam, Gettysburg LiveCam, Mustang Run Feeder, FL Birds Live Cam, Bird Watching HQ, Flocking Around, Brian's Birds Unlimited, Critter Cam TV, Liz Stanley (Overlook Circle), Alyssa's Nature Sanctuary |
+| Home weather / garden | 4 | CNYWeather (Westmoreland, NY), RVA Weather Network (Chester, VA), Jimwest1980 (Arizona), 4994 Land (Lake Suwa, Japan) |
+| Window / cabin / holiday house | 2 | Auckland Viaduct (New Zealand), Tullochwood Lodges (Moray, Scotland) |
+| Kitchen | 1 | CasaMonika Live (Italy) |
+| Pet / dog room | 3 | Topdog French Bulldogs (Huron, Tennessee; public Nest cams) |
+| **Total `house`** | **21** | 18 owner channels/pages |
+
+Policy for this source:
+
+* **Only what the owner publishes for the public.** Every stream is the owner's own
+  public YouTube live channel or public Nest embed (or HLS/MJPEG on the owner's own
+  page). The player links the owner's page. We do not scrape unsecured camera lists
+  such as Insecam, and we do not list private or re-streamed cameras.
+* **Live streams only.** No still-image webcams. The pipeline probes every entry; a
+  `house` camera with a dead stream is dropped on the next build and comes back
+  when the stream answers again.
+* **Deduplicated** against OpenCCTV, Caltrans and LES by stream URL and id in
+  `pipeline/build.py` (all 21 entries were new).
+* **Coordinates are approximate** to the owner-stated town or area; the owner's page
+  is the source of truth. Each camera keeps the owner credit and the standard JSON
+  fields (`id`, `name`, `city`, `region`, `country`, `lat`, `lon`, `category`,
+  `type`, `url`, `publisher`, `publisher_name`, `source`, `credit`, `page`) so the
+  desktop app needs no change.
+* **Add/remove a house cam** by editing `pipeline/house_cams.json`. If an owner
+  asks to be removed, delete the entry and rebuild.
 
 ### What is kept and what is dropped
 
@@ -99,12 +134,13 @@ build server.
 
 **Gap to worldcam.io:** worldcam.io lists about 53,000 live cams, mostly because it
 counts many JPEG-refresh / snapshot feeds (Florida, Georgia, Texas, DriveBC, Windy
-stills) that our rule excludes. We have 26,921 cameras and all of them are HLS,
+stills) that our rule excludes. We have 26,942 cameras and all of them are HLS,
 MJPEG or publisher embeds.
 
 **Known limitation:** an embedded YouTube live camera is checked by video id and
 oEmbed only; our checker cannot tell a live stream from a replayed or ended one
-beyond what the embed reports.
+beyond what the embed reports. House cams are checked on the owner's own channel at
+build time and are re-checked on each build.
 
 ## 4. Pipeline (Python 3.11+, standard library only)
 
@@ -116,6 +152,7 @@ pipeline/
   run.py        runs fetch -> probe -> build
   make_icons.py regenerate the PWA icons
   common.py     publisher names, category mapping, URL normalisation helpers
+  house_cams.json  curated owner-published public house cams (source id `house`)
   raw/          downloaded source snapshots (opencctv_live.jsonl, caltrans.json, les.geojson)
   cache/        probe results (URL -> status, detail, timestamp)
 ```
@@ -211,3 +248,5 @@ search, filters and country/category/source lists.
 * PWA: `manifest.webmanifest`, `sw.js` (caches the app shell and recently viewed
   tiles/index; never caches or touches publisher video), icons in `site/icons/`.
 * No accounts, login, ads, paywall or viewing limit.
+* Favorites: stored only in the browser (`localStorage`, key
+  `worldcams.favorites.v1`); never sent to a server.
