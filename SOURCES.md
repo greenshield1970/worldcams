@@ -5,14 +5,14 @@ published by a public publisher. The player loads the publisher's own stream URL
 We do not proxy, record or re-host video, and the catalogue holds no personal data
 or secrets.
 
-Current catalogue (last build, 1 Jan 2027): **26,942 cameras**, **23,282 verified
+Current catalogue (last build, 1 Jan 2027): **26,952 cameras**, **23,292 verified
 live now**, 115 countries, 3 stream types:
 
 | Type | Cameras | Live now |
 | --- | --- | --- |
 | HLS (`.m3u8`) | 17,335 | 14,149 |
 | MJPEG | 2,532 | 2,121 |
-| Publisher embed (YouTube live, player widgets) | 7,075 | 7,012 |
+| Publisher embed (YouTube live, player widgets) | 7,085 | 7,022 |
 
 ## 1. Sources in the catalogue
 
@@ -22,6 +22,7 @@ live now**, 115 countries, 3 stream types:
 | `les` | [Live Environment Streams](https://github.com/william-ricchiuti/Live-Environment-Streams) by william-ricchiuti (`streams.geojson`) | **CC BY 4.0** (dataset); per-source licence review in that repo | 2,392 | 1,887 | Only HLS and MJPEG features (6,611 of 6,619; the 8 MP4 files are left out). Name, coordinates, country, source family, attribution. Every record credits the operator and the dataset (`credit` field). |
 | `caltrans` | Caltrans CWWP2 highway CCTV (California DOT) | Public government data feed | 970 | 115 | `https://cwwp2.dot.ca.gov/data/d{1..12}/cctv/cctvStatusD{DD}.json`, HLS `streamingVideoURL` from `wzmedia.dot.ca.gov`. |
 | `house` | Public house cams (curated list in `pipeline/house_cams.json`) | Owner-published public live streams only; no dataset licence, each stream stays the owner's | 21 | 21 | Hand-checked public home streams: bird feeders, garden, kitchen, window, pet rooms, holiday lodge and home weather cameras. The owner's own YouTube live channel or public Nest embed is the stream URL; the owner's page is linked from the player. |
+| `bar` | Public bar & nightlife cams (curated list in `pipeline/bar_cams.json`) | Owner/venue-published public live streams only; no dataset licence, each stream stays the venue's | 10 | 10 | Hand-checked bar, brewery, taproom, music-venue and nightlife-street streams. Wisconsin and nearby states first, then other countries. The venue's own website, public YouTube live channel or public player embed is the stream URL; the venue's page is linked from the player. |
 
 ### What the Live Environment Streams dataset added (kept cams by operator)
 
@@ -87,6 +88,71 @@ Policy for this source:
 * **Add/remove a house cam** by editing `pipeline/house_cams.json`. If an owner
   asks to be removed, delete the entry and rebuild.
 
+### What the `bar` source added (owner-published bar & nightlife cams)
+
+The bar and nightlife cams are a new **Bar & Nightlife** category (filterable with
+search, country, view type and publisher like the other categories). Each entry is
+in `pipeline/bar_cams.json` and points to a stream the venue itself publishes. All
+10 entries were new and live at build time:
+
+| Venue | Place | Stream |
+| --- | --- | --- |
+| Gilligan's Bar & Grill | Chetek, Wisconsin, US | Owner's IPCamlive player (`webcam` page) |
+| The Bait House River Bar | Port Clinton, Ohio, US | Owner's IPCamlive player (`thebaithousebar.com`) |
+| The Tipper Room (Les Cheneaux Distillers) | Cedarville, Michigan, US | Owner's public camera page |
+| Hogs Breath Saloon Outside Cam | Key West, Florida, US | Owner's public YouTube live stream |
+| Sloppy Joe's Stage Cam | Key West, Florida, US | Owner's public YouTube live channel |
+| Nudie's Honky Tonk Stage | Nashville, Tennessee, US | Owner's public YouTube live channel |
+| Lower Broadway Nightlife Cam (On Broadway) | Nashville, Tennessee, US | Owner's public YouTube live channel |
+| Stamps Bar | Crosby, Merseyside, England, GB | Owner's public webcam player (`stampsbar.co.uk`) |
+| MAJU Bar | Pattaya, Chon Buri, TH | Owner's public YouTube live channel |
+| Pattaya Oh Bar | Pattaya, Chon Buri, TH | Owner's public YouTube live channel |
+| **Total `bar`** | **5 US states, GB, TH** | **10 owner-published streams** |
+
+Policy for this source:
+
+* **Only what the venue publishes for the public.** Every stream is the venue's own
+  website, public YouTube live channel or public player embed; the player links the
+  venue's page. We do not scrape unsecured camera lists such as Insecam, and we do
+  not include private or re-streamed cameras.
+* **Deduplicated** against OpenCCTV, Caltrans, LES and house by stream URL and id in
+  `pipeline/build.py`. Bars already present in OpenCCTV (for example Elbo Room,
+  Hogs Breath Mini Bar, Sloppy Joe's and Soggy Dollar video embeds, and Barley Creek)
+  were left out; only new views and new venues were added.
+* **Live streams only.** No still-image webcams. The pipeline probes every entry; a
+  `bar` camera with a dead stream is dropped on the next build. Some nightlife
+  channels go live in local evening hours, so the player links the venue's page and
+  channel for the current live video.
+* **Coordinates are approximate** to the venue address; the venue's page is the
+  source of truth. Each camera keeps the venue credit and the standard JSON fields
+  (`id`, `name`, `city`, `region`, `country`, `lat`, `lon`, `category`, `type`,
+  `url`, `publisher`, `publisher_name`, `source`, `credit`, `page`) so the desktop
+  app needs no change.
+* **Add/remove a bar cam** by editing `pipeline/bar_cams.json`. If a venue asks to
+  be removed, delete the entry and rebuild.
+
+### View type tags
+
+Each camera has a `tags` list (compact record key `z`), built in `pipeline/build.py`
+from the data the camera already carries: its category, its source group and the
+place words in its name (for example Bird Feeder, Brewery, Beach, Street, Airport).
+A camera can have more than one view type. The catalogue meta lists 16 view types
+with counts:
+
+| View type | Cams | View type | Cams |
+| --- | --- | --- | --- |
+| Animal | 283 | Nature | 2,084 |
+| Wildlife | 459 | Mountain | 928 |
+| Beach | 1,083 | Harbour | 747 |
+| Bar | 44 | House | 21 |
+| Nightlife | 95 | Ski | 558 |
+| Street | 443 | River & water | 1,700 |
+| Traffic | 19,874 | Weather | 109 |
+| City | 2,812 | Airport | 591 |
+
+The **View type** drop-down on the map uses these tags and combines with search,
+country, category, publisher, live-only and favorites.
+
 ### What is kept and what is dropped
 
 * **Kept:** HLS (`.m3u8`), MJPEG, and publisher player embeds (YouTube live,
@@ -134,13 +200,12 @@ build server.
 
 **Gap to worldcam.io:** worldcam.io lists about 53,000 live cams, mostly because it
 counts many JPEG-refresh / snapshot feeds (Florida, Georgia, Texas, DriveBC, Windy
-stills) that our rule excludes. We have 26,942 cameras and all of them are HLS,
+stills) that our rule excludes. We have 26,952 cameras and all of them are HLS,
 MJPEG or publisher embeds.
 
 **Known limitation:** an embedded YouTube live camera is checked by video id and
 oEmbed only; our checker cannot tell a live stream from a replayed or ended one
-beyond what the embed reports. House cams are checked on the owner's own channel at
-build time and are re-checked on each build.
+beyond what the embed reports.
 
 ## 4. Pipeline (Python 3.11+, standard library only)
 
@@ -153,6 +218,7 @@ pipeline/
   make_icons.py regenerate the PWA icons
   common.py     publisher names, category mapping, URL normalisation helpers
   house_cams.json  curated owner-published public house cams (source id `house`)
+  bar_cams.json    curated owner-published public bar & nightlife cams (source id `bar`)
   raw/          downloaded source snapshots (opencctv_live.jsonl, caltrans.json, les.geojson)
   cache/        probe results (URL -> status, detail, timestamp)
 ```
@@ -219,7 +285,9 @@ dist/
 Each tile record uses short keys: `i` id, `n` name, `a` lat, `o` lon, `c` category,
 `t` type (`hls`/`mjpeg`/`embed`), `k` country code, `l` city, `r` region,
 `p` publisher name, `s` source id, `u` stream URL, `g` publisher page, `v` 1 = live
-verified / 0 = unverified.
+verified / 0 = unverified, `z` view-type tags (array of view ids). `cams-meta.json`
+also has `views` (id, name, count) for the View type drop-down. Adding `z` and
+`views` does not change any existing field.
 
 The map loads only the tiles in view, so it never downloads one giant file for the
 whole world. The search index is fetched after the first map view and is reused for
@@ -245,8 +313,8 @@ search, filters and country/category/source lists.
 * Player: hls.js 1.5.20 for HLS, an `<img>` for MJPEG, an `<iframe>` for publisher
   embeds. Native HLS is used on Safari/iOS. A stream that does not answer shows a
   plain message with Retry and "Open publisher page".
+* View type drop-down: `#fView` in `site/index.html`, filled from `meta.views` in
+  `site/assets/app.js`; it filters on each record's `z` tags.
 * PWA: `manifest.webmanifest`, `sw.js` (caches the app shell and recently viewed
   tiles/index; never caches or touches publisher video), icons in `site/icons/`.
 * No accounts, login, ads, paywall or viewing limit.
-* Favorites: stored only in the browser (`localStorage`, key
-  `worldcams.favorites.v1`); never sent to a server.

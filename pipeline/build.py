@@ -7,6 +7,7 @@ Reads data/unprobed.json + pipeline/cache/probe.json and writes:
   dist/data/tiles/f_x_y.json   fine 5 degree tiles (zoom >= 6)
 """
 import os
+import re
 import shutil
 import sys
 from collections import Counter, defaultdict
@@ -21,6 +22,85 @@ FINE = 5.0
 COARSE_MAX_ZOOM = 5  # use coarse tiles for zoom <= 5, fine tiles for zoom >= 6
 
 TYPE_LABELS = {"hls": "HLS live video", "mjpeg": "MJPEG live image stream", "embed": "Publisher player embed"}
+
+# View types are built from the tags each camera carries: its category, source group
+# and the place words already in its name (for example Bird Feeder, Brewery, Beach,
+# Street, Airport). A camera can have more than one view type.
+VIEW_ORDER = [
+    ("animal", "Animal"),
+    ("wildlife", "Wildlife"),
+    ("beach", "Beach"),
+    ("bar", "Bar"),
+    ("nightlife", "Nightlife"),
+    ("street", "Street"),
+    ("traffic", "Traffic"),
+    ("city", "City"),
+    ("nature", "Nature"),
+    ("mountain", "Mountain"),
+    ("harbour", "Harbour"),
+    ("house", "House"),
+    ("ski", "Ski"),
+    ("river", "River & water"),
+    ("weather", "Weather"),
+    ("airport", "Airport"),
+]
+VIEW_RE = {
+    "animal": re.compile(r"\b(zoo|aquarium|panda|penguin|elephant|giraffe|lion|tiger|monkey|puppy|puppies|kitten|dog|dogs|cat cam|cat feeder|cat room|pet|pets|animal|animals|goat|goats|alpaca|sheep|horse|horses|farm|bear|bears|koala|meerkat|otter|reptile|aviary|flamingo|parrot|bison|buffalo)\b", re.I),
+    "wildlife": re.compile(r"\b(wildlife|bird|birds|feeder|nest|osprey|eagle|falcon|stork|heron|owl|hawk|hummingbird|squirrel|deer|elk|fox|raccoon|kookaburra|safari|seal|seals|whale|dolphin|butterfly|nature reserve)\b", re.I),
+    "beach": re.compile(r"\b(beach|surf|coast|coastal|shore|shoreline|boardwalk|seaside)\b", re.I),
+    "bar": re.compile(r"\b(pub|brewery|breweries|brewing|taproom|tap room|saloon|tavern|cocktail|honky[ -]?tonk|night ?club|beer garden|cantina|winery|distillery|lounge|irish bar|sports bar|beach bar|wine bar|music bar|bar & grill|bar and grill|bar cam|bar live|oyster bar|tiki bar|rooftop bar|pool bar)\b", re.I),
+    "nightlife": re.compile(r"\b(nightlife|night life|party|honky|broadway|bourbon street|duval street|soi buakhao|walking street|nightclub|night club|strip club|music venue|live music|entertainment district|red light)\b", re.I),
+    "street": re.compile(r"\b(street|avenue|boulevard|broadway|strip|square|plaza|promenade|pedestrian|market|soi|downtown|crossing|intersection|las olas|duval|main st|high st|market st)\b", re.I),
+    "city": re.compile(r"\b(skyline|city|cityscape|downtown|panorama|city view)\b", re.I),
+    "nature": re.compile(r"\b(nature|forest|woodland|garden|park|waterfall|lake|glacier|valley|wetland|marsh|island|rainforest)\b", re.I),
+    "mountain": re.compile(r"\b(mountain|mount|mt\.?|alps|alpine|peak|summit|ridge|volcano|everest|kilimanjaro|rocky|sierra|cascade|dolomites|pyrenees|himalaya)\b", re.I),
+    "harbour": re.compile(r"\b(harbour|harbor|marina|pier|dock|quay|wharf|jetty|anchorage|boatyard|shipyard|port)\b", re.I),
+    "ski": re.compile(r"\b(ski|slope|piste|gondola|chairlift|snow)\b", re.I),
+    "river": re.compile(r"\b(river|waterfall|creek|stream|lake|canal|dam|rapids|weir|fjord|reservoir)\b", re.I),
+    "weather": re.compile(r"\b(weather|sky ?cam|forecast|meteo|temperature|storm)\b", re.I),
+    "airport": re.compile(r"\b(airport|runway|airfield|airstrip|aviation|plane spot|aircraft)\b", re.I),
+}
+
+def view_tags(c):
+    """Derive view-type tags from fields the camera already has: category, source, name."""
+    cat = c.get("category") or ""
+    src = c.get("source") or ""
+    name = c.get("name") or ""
+    tags = set()
+    if cat == "traffic":
+        tags.add("traffic")
+    if cat == "city":
+        tags.add("city")
+    if cat == "beach":
+        tags.add("beach")
+    if cat == "river":
+        tags.add("river")
+    if cat == "port":
+        tags.add("harbour")
+    if cat == "airport":
+        tags.add("airport")
+    if cat == "ski":
+        tags.add("ski")
+        tags.add("mountain")
+    if cat == "weather":
+        tags.add("weather")
+    if cat == "scenic":
+        tags.add("nature")
+    if cat == "house" or src == "house":
+        tags.add("house")
+    if cat == "bar":
+        tags.add("bar")
+        tags.add("nightlife")
+    for key, rx in VIEW_RE.items():
+        if key in ("animal", "wildlife") and cat == "bar":
+            continue  # bar names (for example a bird-named pub) are not animal views
+        if key == "street" and cat == "traffic":
+            continue  # highway cameras belong to Traffic, not Street
+        if rx.search(name):
+            tags.add(key)
+    if "bar" in tags:
+        tags.add("nightlife")
+    return [k for k, _ in VIEW_ORDER if k in tags]
 
 
 def tile_key(lat, lon, size):
@@ -37,6 +117,7 @@ def compact(c):
         "c": c["category"], "t": c["type"], "k": c["country"],
         "l": c["city"], "r": c["region"], "p": c["publisher_name"],
         "s": c["source"], "u": c["url"], "g": c["page"], "v": 1 if c["live"] else 0,
+        "z": c.get("tags", []),
     }
 
 
@@ -132,7 +213,10 @@ def main():
 
     tiles = {"c": defaultdict(list), "f": defaultdict(list)}
     index = []
+    view_counts = Counter()
     for c in kept:
+        c["tags"] = view_tags(c)
+        view_counts.update(c["tags"])
         rec = compact(c)
         index.append(rec)
         x, y = tile_key(c["lat"], c["lon"], COARSE)
@@ -179,8 +263,12 @@ def main():
             for k, n in sorted(cat_counts.items(), key=lambda kv: (-kv[1], kv[0]))
         ],
         "sources": [
-            {"id": k, "name": {"opencctv": "OpenCCTV public catalogue", "caltrans": "Caltrans CWWP2", "les": "Live Environment Streams (CC BY 4.0)", "house": "Public house cams (owner-published)"}.get(k, k), "count": n}
+            {"id": k, "name": {"opencctv": "OpenCCTV public catalogue", "caltrans": "Caltrans CWWP2", "les": "Live Environment Streams (CC BY 4.0)", "house": "Public house cams (owner-published)", "bar": "Public bar & nightlife cams (owner-published)"}.get(k, k), "count": n}
             for k, n in sorted(src_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        ],
+        "views": [
+            {"id": k, "name": name, "count": view_counts.get(k, 0)}
+            for k, name in VIEW_ORDER if view_counts.get(k, 0) > 0
         ],
         "publishers": [
             {"id": k, "name": k, "count": n}
@@ -222,6 +310,7 @@ def main():
     print("Wrote dist/ (site + data).")
     print("By source:", dict(src_counts))
     print("By type:", dict(type_counts))
+    print("View types:", {name: view_counts.get(k, 0) for k, name in VIEW_ORDER})
     print("Top countries:", country_counts.most_common(10))
     return 0
 
