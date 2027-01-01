@@ -1,5 +1,5 @@
 /* WorldCams service worker: caches the app shell and recently viewed map tiles. */
-var VERSION = 'worldcams-202701012207';
+var VERSION = 'worldcams-202701012209';
 var SHELL = [
   '/', '/index.html', '/about.html', '/manifest.json',
   '/assets/styles.css?v=20270104', '/assets/app.js?v=20270104',
