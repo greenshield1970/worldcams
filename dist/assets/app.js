@@ -3,7 +3,7 @@
   'use strict';
 
   var TYPE_LABEL = { hls: 'HLS', mjpeg: 'MJPEG', embed: 'Player' };
-  var SOURCE_LABEL = { opencctv: 'OpenCCTV public catalogue', caltrans: 'Caltrans CWWP2', les: 'Live Environment Streams (CC BY 4.0)' };
+  var SOURCE_LABEL = { opencctv: 'OpenCCTV public catalogue', caltrans: 'Caltrans CWWP2', les: 'Live Environment Streams (CC BY 4.0)', house: 'Public house cams (owner-published)' };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
