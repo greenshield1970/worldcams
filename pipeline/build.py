@@ -1,7 +1,7 @@
 """Build the static catalogue and copy the site into dist/.
 
 Reads data/unprobed.json + pipeline/cache/probe.json and writes:
-  dist/data/meta.json          counts, filter lists, tile manifest
+  dist/data/cams-meta.json     counts, filter lists, tile manifest
   dist/data/index.json         compact records for search and filters
   dist/data/tiles/c_x_y.json   coarse 30 degree tiles (zoom < 6)
   dist/data/tiles/f_x_y.json   fine 5 degree tiles (zoom >= 6)
@@ -189,7 +189,7 @@ def main():
         "types": [{"id": k, "name": TYPE_LABELS.get(k, k), "count": n} for k, n in type_counts.most_common()],
         "dropped": dict(dropped.most_common()),
     }
-    save_json(os.path.join(data_out, "meta.json"), meta, indent=1)
+    save_json(os.path.join(data_out, "cams-meta.json"), meta, indent=1)
 
     # Save the kept catalogue for reference / the daily re-check job.
     save_json(os.path.join(DATA, "cameras.json"), kept)
