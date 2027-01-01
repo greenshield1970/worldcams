@@ -3,7 +3,7 @@
   'use strict';
 
   var TYPE_LABEL = { hls: 'HLS', mjpeg: 'MJPEG', embed: 'Player' };
-  var SOURCE_LABEL = { opencctv: 'OpenCCTV public catalogue', caltrans: 'Caltrans CWWP2', les: 'Live Environment Streams (CC BY 4.0)', house: 'Public house cams (owner-published)' };
+  var SOURCE_LABEL = { opencctv: 'OpenCCTV public catalogue', caltrans: 'Caltrans CWWP2', les: 'Live Environment Streams (CC BY 4.0)', house: 'Public house cams (owner-published)', bar: 'Public bar & nightlife cams (owner-published)' };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -22,8 +22,9 @@
   var countryName = {};
   var categoryName = {};
   var sourceName = {};
+  var viewName = {};
   var state = {
-    q: '', country: '', category: '', publisher: '', type: '', live: false,
+    q: '', country: '', category: '', view: '', publisher: '', type: '', live: false,
     favsOnly: false,          // true = show only saved favorites
     mode: 'tiles',            // 'tiles' | 'results'
     results: null,            // array of records in result mode
@@ -98,6 +99,7 @@
   function searchText(rec) {
     var parts = [rec.n, rec.l, rec.r, rec.k, countryName[rec.k] || '', categoryName[rec.c] || rec.c,
       rec.p || '', rec.s || '', sourceName[rec.s] || '', TYPE_LABEL[rec.t] || rec.t];
+    (rec.z || []).forEach(function (z) { if (viewName[z]) parts.push(viewName[z]); });
     return fold(parts.join(' '));
   }
   function fold(s) {
@@ -343,7 +345,7 @@
 
   // ---------- Filters, search and results --------------------------------
   function hasFilter() {
-    return !!(state.q || state.country || state.category || state.publisher || state.type || state.favsOnly);
+    return !!(state.q || state.country || state.category || state.view || state.publisher || state.type || state.favsOnly);
   }
 
   function applyState() {
@@ -380,6 +382,7 @@
       if (state.favsOnly && !isFav(rec.i)) continue;
       if (state.country && rec.k !== state.country) continue;
       if (state.category && rec.c !== state.category) continue;
+      if (state.view && (!rec.z || rec.z.indexOf(state.view) === -1)) continue;
       if (state.publisher && rec.p !== state.publisher) continue;
       if (state.type && rec.t !== state.type) continue;
       if (tokens.length) {
@@ -400,7 +403,7 @@
     updateResultBar();
     renderResultsList(out);
     renderResultMarkers(true);
-    var sig = JSON.stringify([state.q, state.country, state.category, state.publisher, state.type, state.live]);
+    var sig = JSON.stringify([state.q, state.country, state.category, state.view, state.publisher, state.type, state.live]);
     if (sig !== state.resultSig) {
       state.resultSig = sig;
       fitToResults(out);
@@ -555,7 +558,7 @@
   function updateFilterUI() {
     var badge = $('filtersBadge');
     var n = 0;
-    if (state.country) n++; if (state.category) n++; if (state.publisher) n++; if (state.type) n++; if (state.q) n++; if (!state.live) n++; if (state.favsOnly) n++;
+    if (state.country) n++; if (state.category) n++; if (state.view) n++; if (state.publisher) n++; if (state.type) n++; if (state.q) n++; if (!state.live) n++; if (state.favsOnly) n++;
     badge.hidden = !n; badge.textContent = n;
     var fb = $('favBtn');
     if (fb) { fb.classList.toggle('on', state.favsOnly); fb.setAttribute('aria-pressed', state.favsOnly ? 'true' : 'false'); }
@@ -570,10 +573,10 @@
   }
 
   function clearAll() {
-    state.q = ''; state.country = ''; state.category = ''; state.publisher = ''; state.type = '';
+    state.q = ''; state.country = ''; state.category = ''; state.view = ''; state.publisher = ''; state.type = '';
     state.live = false; state.favsOnly = false;
     $('q').value = '';
-    $('fCountry').value = ''; $('fCategory').value = ''; $('fPublisher').value = '';
+    $('fCountry').value = ''; $('fCategory').value = ''; $('fView').value = ''; $('fPublisher').value = '';
     $('fLive').checked = false;
     applyState();
   }
@@ -605,6 +608,7 @@
     });
     $('fCountry').addEventListener('change', function (e) { state.country = e.target.value; applyState(); });
     $('fCategory').addEventListener('change', function (e) { state.category = e.target.value; applyState(); });
+    $('fView').addEventListener('change', function (e) { state.view = e.target.value; applyState(); });
     $('fPublisher').addEventListener('change', function (e) { state.publisher = e.target.value; applyState(); });
     $('fLive').addEventListener('change', function (e) {
       state.live = e.target.checked;
@@ -628,8 +632,8 @@
       if (!navigator.geolocation) { toast('This browser does not share your location.'); return; }
       toast('Finding your place…');
       navigator.geolocation.getCurrentPosition(function (pos) {
-        state.q = ''; state.country = ''; state.category = ''; state.publisher = ''; state.type = '';
-        $('q').value = ''; $('fCountry').value = ''; $('fCategory').value = ''; $('fPublisher').value = '';
+        state.q = ''; state.country = ''; state.category = ''; state.view = ''; state.publisher = ''; state.type = '';
+        $('q').value = ''; $('fCountry').value = ''; $('fCategory').value = ''; $('fView').value = ''; $('fPublisher').value = '';
         applyState();
         map.setView([pos.coords.latitude, pos.coords.longitude], 11, { animate: true });
         toast('Showing your area. Select a dot to watch.');
@@ -682,6 +686,7 @@
     meta.countries.forEach(function (c) { countryName[c.code] = c.name; });
     meta.categories.forEach(function (c) { categoryName[c.id] = c.name; });
     meta.sources.forEach(function (s) { sourceName[s.id] = s.name; });
+    (meta.views || []).forEach(function (v) { viewName[v.id] = v.name; });
     var cf = $('fCountry');
     meta.countries.forEach(function (c) {
       var o = el('option', null, c.name + ' (' + fmt(c.count) + ')');
@@ -691,6 +696,11 @@
     meta.categories.forEach(function (c) {
       var o = el('option', null, c.name + ' (' + fmt(c.count) + ')');
       o.value = c.id; kf.appendChild(o);
+    });
+    var vf = $('fView');
+    (meta.views || []).forEach(function (v) {
+      var o = el('option', null, v.name + ' (' + fmt(v.count) + ')');
+      o.value = v.id; vf.appendChild(o);
     });
     var pf = $('fPublisher');
     meta.publishers.forEach(function (p) {
