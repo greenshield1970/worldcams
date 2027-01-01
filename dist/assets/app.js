@@ -46,7 +46,7 @@
     initMap();
     bindUI();
     Promise.all([
-      fetchJSON('/data/meta.json').then(function (m) { meta = m; buildFilterOptions(); }),
+      fetchJSON('/data/cams-meta.json').then(function (m) { meta = m; buildFilterOptions(); }),
       fetchJSON('/data/manifest.json').then(function (m) { manifest = m; })
     ]).then(function () {
       updateResultBar();
