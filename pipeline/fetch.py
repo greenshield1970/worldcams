@@ -290,6 +290,65 @@ def normalize_opencctv(path):
     return out
 
 
+HOUSE_CAMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "house_cams.json")
+
+
+def fetch_house(refresh=False):
+    """Curated public house cams: live streams each owner publishes on their own channel or page.
+
+    The list lives in pipeline/house_cams.json. Only owner-published public live streams
+    (YouTube live channels and public Nest embeds) are included; no unsecured or
+    re-streamed private cameras are ever added.
+    """
+    if not os.path.exists(HOUSE_CAMS):
+        raise RuntimeError(f"missing curated list: {HOUSE_CAMS}")
+    rows = load_json(HOUSE_CAMS, [])
+    print(f"  house: {len(rows)} curated owner-published live streams from pipeline/house_cams.json")
+    return HOUSE_CAMS
+
+
+def normalize_house(path):
+    """Turn the curated house-cam list into normalised camera records."""
+    out = []
+    for r in load_json(path, []):
+        url = (r.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            continue
+        typ = (r.get("type") or "").strip()
+        if typ not in ("hls", "mjpeg", "embed"):
+            continue
+        try:
+            lat = float(r.get("lat"))
+            lon = float(r.get("lon"))
+        except (TypeError, ValueError):
+            continue
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+            continue
+        slug = (r.get("slug") or "").strip()
+        if not slug:
+            continue
+        pub = (r.get("publisher") or "").strip()
+        pub_name = (r.get("publisher_name") or publisher_name(pub)).strip()
+        out.append({
+            "id": f"house:{slug}",
+            "name": (r.get("name") or "House camera").strip(),
+            "city": (r.get("city") or "").strip(),
+            "region": (r.get("region") or "").strip(),
+            "country": (r.get("country") or "").strip().upper(),
+            "lat": round(lat, 5),
+            "lon": round(lon, 5),
+            "category": "house",
+            "type": typ,
+            "url": url,
+            "publisher": pub,
+            "publisher_name": pub_name,
+            "source": "house",
+            "credit": (r.get("credit") or f"{pub_name} (owner's public live stream)").strip(),
+            "page": (r.get("page") or url).strip(),
+        })
+    return out
+
+
 def normalize_caltrans(path):
     out = []
     for r in load_json(path, []):
@@ -336,7 +395,8 @@ def main():
     oc = fetch_opencctv(args.refresh)
     ct = fetch_caltrans(args.refresh)
     les = fetch_les(args.refresh)
-    cams = normalize_opencctv(oc) + normalize_caltrans(ct) + normalize_les(les)
+    house = fetch_house(args.refresh)
+    cams = normalize_opencctv(oc) + normalize_caltrans(ct) + normalize_les(les) + normalize_house(house)
     save_json(os.path.join(DATA, "unprobed.json"), cams)
     print(f"Normalised {len(cams)} live-stream candidates -> data/unprobed.json", flush=True)
 
