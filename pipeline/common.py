@@ -98,6 +98,7 @@ CATEGORY_LABELS = {
     "science": "Science",
     "space": "Space",
     "house": "House",
+    "bar": "Bar & Nightlife",
     "scenic": "Scenic",
     "other": "Other",
 }

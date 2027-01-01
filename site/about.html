@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/styles.css?v=20270103">
+<link rel="stylesheet" href="/assets/styles.css?v=20270104">
 <style>
   body { overflow: auto; background: var(--ink); }
   .about { max-width: 820px; margin: 0 auto; padding: 28px 20px 60px; }
@@ -48,6 +48,8 @@
   </ul>
   <p>Still-image cameras (a JPEG that refreshes every few seconds or minutes) are left out. Every camera is checked by the data pipeline; dead streams are dropped and re-checked later.</p>
   <p><strong>House cameras</strong> are live streams that people openly publish from their own home or garden: bird feeders, kitchen and window cams, pet rooms, cabin and holiday-house cams, and home weather stations. They sit in the <em>House</em> category. We only list a house camera when the owner publishes it on their own public channel or page. We never list private cameras or unsecured camera lists.</p>
+  <p><strong>Bar &amp; nightlife cameras</strong> are live streams that bars, breweries, taprooms, music venues and nightlife streets publish themselves on their own website, public YouTube live channel or player embed. They sit in the <em>Bar &amp; Nightlife</em> category. Each entry is checked against the venue’s own public page; we skip unsecured camera lists and streams the venue does not present.</p>
+  <p><strong>View type</strong> groups cameras by what they show: Animal, Wildlife, Beach, Bar, Nightlife, Street, Traffic, City, Nature, Mountain, Harbour, House, Ski, River &amp; water, Weather and Airport. The tags come from each camera’s category, source group and existing place words in its name, and one camera can have more than one view type.</p>
 
   <h2>Where the cameras come from</h2>
   <div class="card">
@@ -55,6 +57,7 @@
     <p><strong>Caltrans CWWP2</strong> — <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">cwwp2.dot.ca.gov</a>. The California Department of Transportation publishes its highway CCTV streams on its own public data feed. We read that feed directly and link each stream from Caltrans’ own media server.</p>
     <p><strong>Live Environment Streams</strong> — <a href="https://github.com/william-ricchiuti/Live-Environment-Streams" target="_blank" rel="noopener">Live-Environment-Streams</a> (CC BY 4.0). A public dataset of road-authority live streams with a licence review per source. We take only its HLS and MJPEG streams (Virginia 511, Iowa DOT, MnDOT, Maryland CHART, Seattle DOT, LADOT, Delaware DOT, Norway Statens vegvesen, Indonesia ATCS, Keelung City and more) and credit the operator named on each camera.</p>
     <p><strong>Public house cams</strong> — a hand-checked list in the project repository (<code>pipeline/house_cams.json</code>). Each entry is a live stream that the owner publishes for the public on their own YouTube channel, Nest camera or website, with the owner’s page linked in the player. No aggregators of unsecured or private cameras are used.</p>
+    <p><strong>Public bar &amp; nightlife cams</strong> — a hand-checked list in the project repository (<code>pipeline/bar_cams.json</code>). Each entry is a live stream that the venue publishes for the public on its own website, YouTube live channel or public player embed, with the venue’s page linked in the player. The list starts with Wisconsin and nearby states, then other countries. No aggregators of unsecured or private cameras are used.</p>
   </div>
   <p>Every camera shows its publisher credit and a link to the publisher’s page. If a publisher asks for a camera to be removed, it is removed after the next refresh.</p>
   <p>Open-source projects that helped build this site (with their licences) are listed in the project’s SOURCES.md file: Live Environment Streams (CC BY 4.0), Globescope (MIT, source survey), World Feed DB (MIT, source survey), and others we checked and left out because they hold still images or private cameras.</p>
