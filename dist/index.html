@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WorldCams · Free live webcam map of the world</title>
+<meta name="description" content="A free live webcam map of the world. Live traffic, city, beach, weather and river cameras from public publishers, on one map. No account, no paywall.">
+<meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WorldCams">
+<link rel="stylesheet" href="/vendor/leaflet.css">
+<link rel="stylesheet" href="/vendor/markercluster.css">
+<link rel="stylesheet" href="/vendor/markercluster.default.css">
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<a class="skip" href="#panel">Skip to search</a>
+
+<header class="topbar">
+  <a class="brand" href="/" aria-label="WorldCams home">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M3 16h26M16 3c4 4 4 22 0 26M16 3c-4 4-4 22 0 26" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="23.5" cy="8.5" r="4.6" fill="#ff5a4f" stroke="#0d1117" stroke-width="1.8" class="live-dot"/>
+    </svg>
+    <span class="brand-name">World<span>Cams</span></span>
+  </a>
+
+  <form class="search" id="searchForm" role="search" autocomplete="off">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="q" type="search" name="q" placeholder="Search a place, road, publisher…" aria-label="Search cameras by place, town, country, camera name or publisher" enterkeyhint="search">
+    <button type="button" id="qClear" class="icon-btn" aria-label="Clear search" hidden>×</button>
+  </form>
+
+  <div class="top-actions">
+    <button type="button" id="nearBtn" class="btn ghost" title="Cameras near me" aria-label="Cameras near me">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" id="filtersBtn" class="btn ghost only-mobile" aria-controls="panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Filters</span><span id="filtersBadge" class="badge" hidden>0</span>
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="panel" id="panel" aria-label="Search and filters">
+    <div class="panel-inner">
+      <section class="filters" aria-label="Camera filters">
+        <div class="filter-grid">
+          <label class="field">
+            <span>Country</span>
+            <select id="fCountry"><option value="">All countries</option></select>
+          </label>
+          <label class="field">
+            <span>Category</span>
+            <select id="fCategory"><option value="">All categories</option></select>
+          </label>
+          <label class="field wide">
+            <span>Publisher / source</span>
+            <select id="fPublisher"><option value="">All publishers</option></select>
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="fLive">
+          <span class="switch" aria-hidden="true"></span>
+          <span>Live now only <small id="liveNote"></small></span>
+        </label>
+        <div id="typeChips" class="chips" aria-label="Stream types"></div>
+      </section>
+
+      <div class="resultbar">
+        <span id="resultCount" aria-live="polite">Loading cameras…</span>
+        <button type="button" id="clearBtn" class="link-btn" hidden>Clear</button>
+      </div>
+
+      <div class="results-wrap">
+        <ul id="results" class="results"></ul>
+        <div id="emptyHint" class="empty-hint">
+          <p><strong>Find a camera to watch.</strong></p>
+          <p>Search by place, town, country, road name, camera name or publisher. Or pick a country or category on the left.</p>
+          <p>Drag and zoom the map to browse live cameras. Dots are single cameras; numbers are groups. Select a dot to watch live.</p>
+        </div>
+        <div id="loadingHint" class="empty-hint" hidden><span class="spinner"></span> Loading the camera index…</div>
+      </div>
+
+      <footer class="panel-foot">
+        <p id="footStats">Live streams from public publishers.</p>
+        <p><a href="/about.html">About the data &amp; sources</a></p>
+      </footer>
+    </div>
+  </aside>
+  <div id="panelBackdrop" class="backdrop" hidden></div>
+
+  <main id="map" class="map" role="application" aria-label="World map of live cameras"></main>
+
+  <div class="map-legend" id="legend" aria-hidden="true">
+    <span><i class="dot hls"></i> HLS video</span>
+    <span><i class="dot mjpeg"></i> MJPEG stream</span>
+    <span><i class="dot embed"></i> Publisher player</span>
+  </div>
+  <div id="mapNote" class="map-note" hidden></div>
+</div>
+
+<!-- Camera player -->
+<div id="player" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="modal-backdrop" data-close="1"></div>
+  <article class="player-card" id="playerCard" tabindex="-1">
+    <button type="button" class="close-btn" id="pClose" aria-label="Close player">×</button>
+    <div class="stage" id="stage">
+      <div class="stage-status" id="stageStatus"><span class="spinner"></span><span>Connecting to the stream…</span></div>
+      <div class="stage-media" id="stageMedia"></div>
+      <span class="live-badge" id="liveBadge">LIVE</span>
+    </div>
+
+    <div class="player-info">
+      <div class="title-row">
+        <h2 id="pTitle">—</h2>
+        <span class="type-chip" id="pType"></span>
+      </div>
+      <p class="place" id="pPlace"></p>
+      <p class="credit" id="pCredit"></p>
+      <div class="meta-row" id="pMeta"></div>
+      <div class="player-actions">
+        <a id="pOpen" class="btn primary" href="#" target="_blank" rel="noopener noreferrer">Open publisher page</a>
+        <button type="button" class="btn" id="pShare">Copy link</button>
+        <button type="button" class="btn" id="pRetry" hidden>Try again</button>
+      </div>
+      <p class="player-note" id="pNote">The video loads straight from the publisher. WorldCams does not host or re-stream any camera.</p>
+    </div>
+  </article>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="noscript">WorldCams needs JavaScript to show the live map. Please enable JavaScript in your browser.</p></noscript>
+
+<script src="/vendor/leaflet.js"></script>
+<script src="/vendor/markercluster.js"></script>
+<script src="/vendor/hls.min.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>
