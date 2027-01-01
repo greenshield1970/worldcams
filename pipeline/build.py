@@ -179,7 +179,7 @@ def main():
             for k, n in sorted(cat_counts.items(), key=lambda kv: (-kv[1], kv[0]))
         ],
         "sources": [
-            {"id": k, "name": {"opencctv": "OpenCCTV public catalogue", "caltrans": "Caltrans CWWP2", "les": "Live Environment Streams (CC BY 4.0)"}.get(k, k), "count": n}
+            {"id": k, "name": {"opencctv": "OpenCCTV public catalogue", "caltrans": "Caltrans CWWP2", "les": "Live Environment Streams (CC BY 4.0)", "house": "Public house cams (owner-published)"}.get(k, k), "count": n}
             for k, n in sorted(src_counts.items(), key=lambda kv: (-kv[1], kv[0]))
         ],
         "publishers": [
