@@ -1,0 +1,19 @@
+# OS / editor
+.DS_Store
+*.swp
+__pycache__/
+*.pyc
+
+# Local test artefacts
+.preview/
+*.log
+
+# Source snapshots and probe cache (re-downloaded by the Action, too big for git)
+pipeline/raw/
+pipeline/cache/
+data/
+worldcams-deploy.zip
+deploy-response.json
+
+# Vendored browser libraries (build.py downloads them and checks the hashes)
+site/vendor/
