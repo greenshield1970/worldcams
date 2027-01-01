@@ -97,6 +97,7 @@ CATEGORY_LABELS = {
     "aviation": "Aviation",
     "science": "Science",
     "space": "Space",
+    "house": "House",
     "scenic": "Scenic",
     "other": "Other",
 }
