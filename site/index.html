@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/vendor/leaflet.css">
 <link rel="stylesheet" href="/vendor/markercluster.css">
 <link rel="stylesheet" href="/vendor/markercluster.default.css">
-<link rel="stylesheet" href="/assets/styles.css?v=20270105">
+<link rel="stylesheet" href="/assets/styles.css?v=20270106">
 </head>
 <body>
 <a class="skip" href="#panel">Skip to search</a>
@@ -52,6 +52,27 @@
     </button>
   </div>
 </header>
+
+<nav class="viewbar" id="viewBar" aria-label="View mode">
+  <div class="view-switch" role="tablist" aria-label="Choose a view">
+    <button type="button" class="view-btn" data-view="selection" role="tab" aria-selected="false" title="Picture cards">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Selection</span>
+    </button>
+    <button type="button" class="view-btn" data-view="list" role="tab" aria-selected="false" title="Compact list">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>List</span>
+    </button>
+    <button type="button" class="view-btn" data-view="map" role="tab" aria-selected="false" title="Map">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 21s7-6.2 7-12A7 7 0 0 0 5 9c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Map</span>
+    </button>
+    <button type="button" class="view-btn" data-view="advanced" role="tab" aria-selected="false" aria-label="Advanced Search" title="Advanced Search">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Advanced</span>
+    </button>
+  </div>
+</nav>
 
 <div class="layout">
   <aside class="panel" id="panel" aria-label="Search and filters">
@@ -92,16 +113,6 @@
         <button type="button" id="clearBtn" class="link-btn" hidden>Clear</button>
       </div>
 
-      <div class="results-wrap">
-        <ul id="results" class="results"></ul>
-        <div id="emptyHint" class="empty-hint">
-          <p><strong>Find a camera to watch.</strong></p>
-          <p>Search by place, town, country, road name, camera name or publisher. Or pick a country or category on the left.</p>
-          <p>Drag and zoom the map to browse live cameras. Dots are single cameras; numbers are groups. Select a dot to watch live.</p>
-        </div>
-        <div id="loadingHint" class="empty-hint" hidden><span class="spinner"></span> Loading the camera index…</div>
-      </div>
-
       <footer class="panel-foot">
         <p id="footStats">Live streams from public publishers.</p>
         <p><a href="/about.html">About the data &amp; sources</a></p>
@@ -110,14 +121,42 @@
   </aside>
   <div id="panelBackdrop" class="backdrop" hidden></div>
 
-  <main id="map" class="map" role="application" aria-label="World map of live cameras"></main>
+  <div class="content" id="content">
+    <main id="map" class="map map-hidden" role="application" aria-label="World map of live cameras"></main>
 
-  <div class="map-legend" id="legend" aria-hidden="true">
-    <span><i class="dot hls"></i> HLS video</span>
-    <span><i class="dot mjpeg"></i> MJPEG stream</span>
-    <span><i class="dot embed"></i> Publisher player</span>
+    <section id="browseView" class="browse-view" hidden aria-label="Camera results">
+      <div class="browse-bar">
+        <span id="browseCount" class="browse-count">Loading cameras…</span>
+        <div class="browse-actions">
+          <label class="sort-inline">
+            <span>Sort</span>
+            <select id="fSort" aria-label="Sort results">
+              <option value="">Default</option>
+              <option value="online">Online</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="fav">My favorites first</option>
+            </select>
+          </label>
+          <button type="button" id="browseClear" class="link-btn" hidden>Clear</button>
+        </div>
+      </div>
+      <ul id="results" class="results"></ul>
+      <div class="more-wrap" id="moreWrap" hidden><button type="button" id="moreBtn" class="btn">Show more cameras</button></div>
+      <div id="emptyHint" class="empty-hint" hidden>
+        <p><strong>Find a camera to watch.</strong></p>
+        <p>Search by place, town, country, road name, camera name or publisher. Or pick a country or category on the left.</p>
+        <p>Drag and zoom the map to browse live cameras. Dots are single cameras; numbers are groups. Select a dot to watch live.</p>
+      </div>
+      <div id="loadingHint" class="empty-hint" hidden><span class="spinner"></span> Loading the camera index…</div>
+    </section>
+
+    <div class="map-legend" id="legend" aria-hidden="true" hidden>
+      <span><i class="dot hls"></i> HLS video</span>
+      <span><i class="dot mjpeg"></i> MJPEG stream</span>
+      <span><i class="dot embed"></i> Publisher player</span>
+    </div>
+    <div id="mapNote" class="map-note" hidden></div>
   </div>
-  <div id="mapNote" class="map-note" hidden></div>
 </div>
 
 <!-- Advanced search -->
@@ -230,6 +269,6 @@
 <script src="/vendor/leaflet.js"></script>
 <script src="/vendor/markercluster.js"></script>
 <script src="/vendor/hls.min.js"></script>
-<script src="/assets/app.js?v=20270105"></script>
+<script src="/assets/app.js?v=20270106"></script>
 </body>
 </html>
