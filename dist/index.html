@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/vendor/leaflet.css">
 <link rel="stylesheet" href="/vendor/markercluster.css">
 <link rel="stylesheet" href="/vendor/markercluster.default.css">
-<link rel="stylesheet" href="/assets/styles.css?v=20270104">
+<link rel="stylesheet" href="/assets/styles.css?v=20270105">
 </head>
 <body>
 <a class="skip" href="#panel">Skip to search</a>
@@ -81,6 +81,10 @@
           <span>Live now only <small id="liveNote"></small></span>
         </label>
         <div id="typeChips" class="chips" aria-label="Stream types"></div>
+        <button type="button" id="advOpenBtn" class="btn adv-open" aria-haspopup="dialog" aria-controls="advModal">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Advanced search
+        </button>
       </section>
 
       <div class="resultbar">
@@ -114,6 +118,80 @@
     <span><i class="dot embed"></i> Publisher player</span>
   </div>
   <div id="mapNote" class="map-note" hidden></div>
+</div>
+
+<!-- Advanced search -->
+<div id="advModal" class="modal adv-modal" hidden role="dialog" aria-modal="true" aria-labelledby="advTitle">
+  <div class="modal-backdrop" data-adv-close="1"></div>
+  <article class="adv-card">
+    <button type="button" class="close-btn" id="advClose" aria-label="Close advanced search">×</button>
+    <h2 id="advTitle">Advanced search</h2>
+    <p class="adv-sub">Narrow the map with more fields. These filters also work with the search, filters and favorites on the left.</p>
+    <form id="advForm">
+      <div class="adv-grid">
+        <label class="field wide">
+          <span>Query</span>
+          <input id="advQ" type="search" placeholder="Place, road, publisher…" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>View / Category</span>
+          <select id="advVC"><option value="">All views &amp; categories</option></select>
+        </label>
+        <label class="field">
+          <span>Country</span>
+          <select id="advCountry"><option value="">All countries</option></select>
+        </label>
+        <label class="field">
+          <span>State</span>
+          <select id="advState" disabled><option value="">Select a country first</option></select>
+        </label>
+        <label class="field">
+          <span>City</span>
+          <select id="advCity" disabled><option value="">Select a country first</option></select>
+        </label>
+        <label class="field" id="advQualityField">
+          <span>Quality</span>
+          <select id="advQuality">
+            <option value="">All qualities</option>
+            <option value="fhd">Full HD (1080p+)</option>
+            <option value="hd">HD (720p+)</option>
+            <option value="sd">SD (under 720p)</option>
+          </select>
+        </label>
+        <label class="field" id="advSortField">
+          <span>Sort by</span>
+          <select id="advSort">
+            <option value="">Default</option>
+            <option value="online">Online</option>
+            <option value="fav">My favorites first</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </label>
+      </div>
+      <div class="adv-checks">
+        <label class="check adv-check">
+          <input type="checkbox" id="advDaylight">
+          <span class="switch" aria-hidden="true"></span>
+          <span>Daylight Now <small>daytime at the camera</small></span>
+        </label>
+        <label class="check adv-check" id="advMobileWrap">
+          <input type="checkbox" id="advMobile">
+          <span class="switch" aria-hidden="true"></span>
+          <span>For Mobile <small>480p or less, where known</small></span>
+        </label>
+        <label class="check adv-check" id="advSoundWrap">
+          <input type="checkbox" id="advSound">
+          <span class="switch" aria-hidden="true"></span>
+          <span>With Sound <small>listed audio track only</small></span>
+        </label>
+      </div>
+      <p class="adv-note" id="advDataNote">Daylight Now uses the local sun position from each camera’s latitude, longitude and the clock.</p>
+      <div class="adv-actions">
+        <button type="button" id="advReset" class="btn">Reset</button>
+        <button type="submit" id="advSearchBtn" class="btn primary">Search</button>
+      </div>
+    </form>
+  </article>
 </div>
 
 <!-- Camera player -->
@@ -152,6 +230,6 @@
 <script src="/vendor/leaflet.js"></script>
 <script src="/vendor/markercluster.js"></script>
 <script src="/vendor/hls.min.js"></script>
-<script src="/assets/app.js?v=20270104"></script>
+<script src="/assets/app.js?v=20270105"></script>
 </body>
 </html>
