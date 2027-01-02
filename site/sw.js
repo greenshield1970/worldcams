@@ -2,7 +2,7 @@
 var VERSION = 'worldcams-v1';
 var SHELL = [
   '/', '/index.html', '/about.html', '/manifest.json',
-  '/assets/styles.css?v=20270104', '/assets/app.js?v=20270104',
+  '/assets/styles.css?v=20270105', '/assets/app.js?v=20270105',
   '/vendor/leaflet.js', '/vendor/leaflet.css', '/vendor/markercluster.js',
   '/vendor/markercluster.css', '/vendor/markercluster.default.css', '/vendor/hls.min.js',
   '/icons/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'
