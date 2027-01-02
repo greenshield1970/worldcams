@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0d1117">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/styles.css?v=20270110">
 <style>
   body { overflow: auto; background: var(--ink); }
@@ -24,27 +25,44 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/" aria-label="WorldCams home">WorldCams</a>
+  <a class="brand" href="/" aria-label="WorldCams home">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M3 16h26M16 3c4 4 4 22 0 26M16 3c-4 4-4 22 0 26" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="23.5" cy="8.5" r="4.6" fill="#ff5a4f" stroke="#0d1117" stroke-width="1.8"/>
+    </svg>
+    <span class="brand-name">World<span>Cams</span></span>
+  </a>
   <div class="top-actions"><a class="btn primary" href="/">Open the map</a></div>
 </header>
 <main class="about" style="margin-top:calc(var(--topbar) + env(safe-area-inset-top))">
   <h1>About the data</h1>
   <p class="lead">WorldCams is a free map of live public cameras. Every camera plays the publisher’s own stream. We do not host, record or re-stream video.</p>
+
   <h2>Which cameras are listed</h2>
-  <p>Only cameras that publish a live stream are listed: HLS live video (<code>.m3u8</code>), MJPEG streams, and publisher player embeds such as a YouTube live player or a publisher’s own live widget. Still-image cameras are left out. Every camera is checked by the data pipeline; dead streams are dropped and re-checked later.</p>
+  <p>Only cameras that publish a live stream are listed:</p>
+  <ul>
+    <li><strong>HLS live video</strong> (<code>.m3u8</code>), played with hls.js or the browser’s native player.</li>
+    <li><strong>MJPEG streams</strong>, played as a moving image.</li>
+    <li><strong>Publisher player embeds</strong>, such as a YouTube live player or a publisher’s own live widget.</li>
+  </ul>
+  <p>Still-image cameras (a JPEG that refreshes every few seconds or minutes) are left out. Every camera is checked by the data pipeline; dead streams are dropped and re-checked later.</p>
   <p><strong>House cameras</strong> are live streams that people openly publish from their own home or garden: bird feeders, kitchen and window cams, pet rooms, cabin and holiday-house cams, and home weather stations. They sit in the <em>House</em> category. We only list a house camera when the owner publishes it on their own public channel or page. We never list private cameras or unsecured camera lists.</p>
   <p><strong>Bar &amp; nightlife cameras</strong> are live streams that bars, breweries, taprooms, music venues and nightlife streets publish themselves on their own website, public YouTube live channel or player embed. They sit in the <em>Bar &amp; Nightlife</em> category. Each entry is checked against the venue’s own public page; we skip unsecured camera lists and streams the venue does not present.</p>
-  <p><strong>View type</strong> groups cameras by what they show: Animal, Wildlife, Beach, Bar, Nightlife, Street, Traffic, City, Nature, Mountain, Harbour, House, Ski, River &amp; water, Weather and Airport.</p>
-  <p><strong>Random</strong> plays one camera at a time and switches every 5 seconds. Use Pause to keep the current camera; Resume continues the timer. Random only picks from cameras that match your active search and filters, prefers verified live cameras, and avoids the camera just shown.</p>
-  <p><strong>Advanced search</strong> adds Query, View / Category, Country, State, City, Quality, Sort by, and the Daylight Now, For Mobile and With Sound checkboxes.</p>
+  <p><strong>View type</strong> groups cameras by what they show: Animal, Wildlife, Beach, Bar, Nightlife, Street, Traffic, City, Nature, Mountain, Harbour, House, Ski, River &amp; water, Weather and Airport. The tags come from each camera’s category, source group and existing place words in its name, and one camera can have more than one view type.</p>
+  <p><strong>Advanced search</strong> adds Query, View / Category, Country, State, City, Quality, Sort by, and the Daylight Now, For Mobile and With Sound checkboxes. State and City lists are built from the camera data for the chosen country. Quality and For Mobile use the stream height only when the stream or dataset reports it. With Sound shows only streams that list an audio track. Daylight Now computes the sun position at each camera from its latitude, longitude and the current time.</p>
+
   <h2>Where the cameras come from</h2>
   <div class="card">
-    <p><strong>OpenCCTV public camera catalogue</strong> — <a href="https://opencctv.org/" target="_blank" rel="noopener">opencctv.org</a>. We read its public list of live-listed cameras and keep the ones whose stream is reachable. Each camera still credits its original publisher.</p>
-    <p><strong>Caltrans CWWP2</strong> — <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">cwwp2.dot.ca.gov</a>. The California Department of Transportation publishes its highway CCTV streams on its own public data feed.</p>
-    <p><strong>Live Environment Streams</strong> — <a href="https://github.com/william-ricchiuti/Live-Environment-Streams" target="_blank" rel="noopener">Live-Environment-Streams</a> (CC BY 4.0). A public dataset of road-authority live streams with a licence review per source.</p>
-    <p><strong>Public house cams</strong> and <strong>public bar &amp; nightlife cams</strong> — hand-checked lists in the project repository (<code>pipeline/house_cams.json</code>, <code>pipeline/bar_cams.json</code>). Each entry is a live stream that the owner or venue publishes for the public, with the page linked in the player.</p>
+    <p><strong>OpenCCTV public camera catalogue</strong> — <a href="https://opencctv.org/" target="_blank" rel="noopener">opencctv.org</a>. We read its public list of live-listed cameras and keep the ones whose stream is reachable. Each camera still credits its original publisher (for example NJTA, Caltrans, Seoul TOPIS, New York 511, THB Taiwan). The camera page on OpenCCTV is linked from each player.</p>
+    <p><strong>Caltrans CWWP2</strong> — <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">cwwp2.dot.ca.gov</a>. The California Department of Transportation publishes its highway CCTV streams on its own public data feed. We read that feed directly and link each stream from Caltrans’ own media server.</p>
+    <p><strong>Live Environment Streams</strong> — <a href="https://github.com/william-ricchiuti/Live-Environment-Streams" target="_blank" rel="noopener">Live-Environment-Streams</a> (CC BY 4.0). A public dataset of road-authority live streams with a licence review per source. We take only its HLS and MJPEG streams (Virginia 511, Iowa DOT, MnDOT, Maryland CHART, Seattle DOT, LADOT, Delaware DOT, Norway Statens vegvesen, Indonesia ATCS, Keelung City and more) and credit the operator named on each camera.</p>
+    <p><strong>Public house cams</strong> — a hand-checked list in the project repository (<code>pipeline/house_cams.json</code>). Each entry is a live stream that the owner publishes for the public on their own YouTube channel, Nest camera or website, with the owner’s page linked in the player. No aggregators of unsecured or private cameras are used.</p>
+    <p><strong>Public bar &amp; nightlife cams</strong> — a hand-checked list in the project repository (<code>pipeline/bar_cams.json</code>). Each entry is a live stream that the venue publishes for the public on its own website, YouTube live channel or public player embed, with the venue’s page linked in the player. The list starts with Wisconsin and nearby states, then other countries. No aggregators of unsecured or private cameras are used.</p>
   </div>
   <p>Every camera shows its publisher credit and a link to the publisher’s page. If a publisher asks for a camera to be removed, it is removed after the next refresh.</p>
+  <p>Open-source projects that helped build this site (with their licences) are listed in the project’s SOURCES.md file: Live Environment Streams (CC BY 4.0), Globescope (MIT, source survey), World Feed DB (MIT, source survey), and others we checked and left out because they hold still images or private cameras.</p>
+
   <h2>What we never do</h2>
   <ul>
     <li>No accounts, no login, no viewing time limit, no paywall.</li>
@@ -54,12 +72,16 @@
     <li>No personal data in the camera catalogue.</li>
     <li>Favorites stay in your own browser (localStorage). They are not sent to us or to anyone else, and there are no accounts.</li>
   </ul>
+
   <h2>How fresh the data is</h2>
-  <p>The catalogue is rebuilt by a data pipeline in the project repository. It fetches each public source, keeps only live streams, probes each stream, drops dead ones, removes duplicates by stream URL, and writes static JSON files split into map tiles.</p>
+  <p>The catalogue is rebuilt by a data pipeline in the project repository. It fetches each public source, keeps only live streams, probes each stream, drops dead ones, removes duplicates by stream URL, and writes static JSON files split into map tiles. A daily job can refresh the data and re-check streams that were down.</p>
+
   <h2>Install it on your phone</h2>
-  <p>On iPhone, open this site in Safari, tap Share, then “Add to Home Screen”. On Android, open the browser menu and tap “Install app” or “Add to home screen”. It then opens like an app, with its own icon.</p>
+  <p>On iPhone, open this site in Safari, tap Share, then “Add to Home Screen”. On Android, open the browser menu and tap “Install app” or “Add to Home screen”. It then opens like an app, with its own icon.</p>
+
   <h2>Good to know</h2>
   <p>Cameras belong to their publishers. Image quality, uptime and viewing rules depend on them. This site is not an emergency service; do not use it for safety decisions. Map tiles come from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+
   <p><a class="btn back" href="/">← Back to the live map</a></p>
 </main>
 </body>

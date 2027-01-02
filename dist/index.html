@@ -6,6 +6,14 @@
 <title>WorldCams · Free live webcam map of the world</title>
 <meta name="description" content="A free live webcam map of the world. Live traffic, city, beach, weather and river cameras from public publishers, on one map. No account, no paywall.">
 <meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WorldCams">
 <link rel="stylesheet" href="/vendor/leaflet.css">
 <link rel="stylesheet" href="/vendor/markercluster.css">
 <link rel="stylesheet" href="/vendor/markercluster.default.css">
@@ -13,55 +21,139 @@
 </head>
 <body>
 <a class="skip" href="#panel">Skip to search</a>
+
 <header class="topbar">
-  <a class="brand" href="/" aria-label="WorldCams home">WorldCams</a>
+  <a class="brand" href="/" aria-label="WorldCams home">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M3 16h26M16 3c4 4 4 22 0 26M16 3c-4 4-4 22 0 26" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="23.5" cy="8.5" r="4.6" fill="#ff5a4f" stroke="#0d1117" stroke-width="1.8" class="live-dot"/>
+    </svg>
+    <span class="brand-name">World<span>Cams</span></span>
+  </a>
+
   <form class="search" id="searchForm" role="search" autocomplete="off">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <input id="q" type="search" name="q" placeholder="Search a place, road, publisher…" aria-label="Search cameras by place, town, country, camera name or publisher" enterkeyhint="search">
     <button type="button" id="qClear" class="icon-btn" aria-label="Clear search" hidden>×</button>
   </form>
+
   <div class="top-actions">
-    <button type="button" id="favBtn" class="btn ghost fav-toggle" aria-pressed="false" title="Show only my favorites" aria-label="Show only my favorites"><span class="fav-label">Favorites</span><span id="favCount" class="badge">0</span></button>
-    <button type="button" id="nearBtn" class="btn ghost" title="Cameras near me" aria-label="Cameras near me">Near</button>
-    <button type="button" id="filtersBtn" class="btn ghost only-mobile" aria-controls="panel" aria-expanded="false"><span>Filters</span><span id="filtersBadge" class="badge" hidden>0</span></button>
+    <button type="button" id="favBtn" class="btn ghost fav-toggle" aria-pressed="false" title="Show only my favorites" aria-label="Show only my favorites">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span class="fav-label">Favorites</span><span id="favCount" class="badge">0</span>
+    </button>
+    <button type="button" id="nearBtn" class="btn ghost" title="Cameras near me" aria-label="Cameras near me">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" id="filtersBtn" class="btn ghost only-mobile" aria-controls="panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Filters</span><span id="filtersBadge" class="badge" hidden>0</span>
+    </button>
   </div>
 </header>
+
 <nav class="viewbar" id="viewBar" aria-label="View mode">
   <div class="view-switch" role="tablist" aria-label="Choose a view">
-    <button type="button" class="view-btn" data-view="selection" role="tab" aria-selected="false"><span>Selection</span></button>
-    <button type="button" class="view-btn" data-view="list" role="tab" aria-selected="false"><span>List</span></button>
-    <button type="button" class="view-btn" data-view="map" role="tab" aria-selected="false"><span>Map</span></button>
-    <button type="button" class="view-btn" data-view="advanced" role="tab" aria-selected="false"><span>Advanced</span></button>
-    <button type="button" class="view-btn" data-view="random" role="tab" aria-selected="false" title="Random camera every 5 seconds"><span>Random</span></button>
+    <button type="button" class="view-btn" data-view="selection" role="tab" aria-selected="false" title="Picture cards">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Selection</span>
+    </button>
+    <button type="button" class="view-btn" data-view="list" role="tab" aria-selected="false" title="Compact list">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>List</span>
+    </button>
+    <button type="button" class="view-btn" data-view="map" role="tab" aria-selected="false" title="Map">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 21s7-6.2 7-12A7 7 0 0 0 5 9c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Map</span>
+    </button>
+    <button type="button" class="view-btn" data-view="advanced" role="tab" aria-selected="false" aria-label="Advanced Search" title="Advanced Search">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Advanced</span>
+    </button>
+    <button type="button" class="view-btn" data-view="random" role="tab" aria-selected="false" title="Random camera every 5 seconds">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Random</span>
+    </button>
   </div>
 </nav>
+
 <div class="layout">
   <aside class="panel" id="panel" aria-label="Search and filters">
     <div class="panel-inner">
       <section class="filters" aria-label="Camera filters">
         <div class="filter-grid">
-          <label class="field"><span>Country</span><select id="fCountry"><option value="">All countries</option></select></label>
-          <label class="field"><span>Category</span><select id="fCategory"><option value="">All categories</option></select></label>
-          <label class="field"><span>View type</span><select id="fView"><option value="">All view types</option></select></label>
-          <label class="field"><span>Publisher / source</span><select id="fPublisher"><option value="">All publishers</option></select></label>
+          <label class="field">
+            <span>Country</span>
+            <select id="fCountry"><option value="">All countries</option></select>
+          </label>
+          <label class="field">
+            <span>Category</span>
+            <select id="fCategory"><option value="">All categories</option></select>
+          </label>
+          <label class="field">
+            <span>View type</span>
+            <select id="fView"><option value="">All view types</option></select>
+          </label>
+          <label class="field">
+            <span>Publisher / source</span>
+            <select id="fPublisher"><option value="">All publishers</option></select>
+          </label>
         </div>
-        <label class="check"><input type="checkbox" id="fLive"><span class="switch" aria-hidden="true"></span><span>Live now only <small id="liveNote"></small></span></label>
+        <label class="check">
+          <input type="checkbox" id="fLive">
+          <span class="switch" aria-hidden="true"></span>
+          <span>Live now only <small id="liveNote"></small></span>
+        </label>
         <div id="typeChips" class="chips" aria-label="Stream types"></div>
-        <button type="button" id="advOpenBtn" class="btn adv-open" aria-haspopup="dialog" aria-controls="advModal">Advanced search</button>
+        <button type="button" id="advOpenBtn" class="btn adv-open" aria-haspopup="dialog" aria-controls="advModal">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Advanced search
+        </button>
       </section>
-      <div class="resultbar"><span id="resultCount" aria-live="polite">Loading cameras…</span><button type="button" id="clearBtn" class="link-btn" hidden>Clear</button></div>
-      <footer class="panel-foot"><p id="footStats">Live streams from public publishers.</p><p><a href="/about.html">About the data &amp; sources</a></p></footer>
+
+      <div class="resultbar">
+        <span id="resultCount" aria-live="polite">Loading cameras…</span>
+        <button type="button" id="clearBtn" class="link-btn" hidden>Clear</button>
+      </div>
+
+      <footer class="panel-foot">
+        <p id="footStats">Live streams from public publishers.</p>
+        <p><a href="/about.html">About the data &amp; sources</a></p>
+      </footer>
     </div>
   </aside>
   <div id="panelBackdrop" class="backdrop" hidden></div>
+
   <div class="content" id="content">
     <main id="map" class="map map-hidden" role="application" aria-label="World map of live cameras"></main>
+
     <section id="browseView" class="browse-view" hidden aria-label="Camera results">
-      <div class="browse-bar"><span id="browseCount" class="browse-count">Loading cameras…</span><div class="browse-actions"><label class="sort-inline"><span>Sort</span><select id="fSort" aria-label="Sort results"><option value="">Default</option><option value="online">Online</option><option value="name">Name (A–Z)</option><option value="fav">My favorites first</option></select></label><button type="button" id="browseClear" class="link-btn" hidden>Clear</button></div></div>
+      <div class="browse-bar">
+        <span id="browseCount" class="browse-count">Loading cameras…</span>
+        <div class="browse-actions">
+          <label class="sort-inline">
+            <span>Sort</span>
+            <select id="fSort" aria-label="Sort results">
+              <option value="">Default</option>
+              <option value="online">Online</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="fav">My favorites first</option>
+            </select>
+          </label>
+          <button type="button" id="browseClear" class="link-btn" hidden>Clear</button>
+        </div>
+      </div>
       <ul id="results" class="results"></ul>
       <div class="more-wrap" id="moreWrap" hidden><button type="button" id="moreBtn" class="btn">Show more cameras</button></div>
-      <div id="emptyHint" class="empty-hint" hidden><p><strong>Find a camera to watch.</strong></p><p>Search by place, town, country, road name, camera name or publisher. Or pick a country or category on the left.</p></div>
+      <div id="emptyHint" class="empty-hint" hidden>
+        <p><strong>Find a camera to watch.</strong></p>
+        <p>Search by place, town, country, road name, camera name or publisher. Or pick a country or category on the left.</p>
+        <p>Drag and zoom the map to browse live cameras. Dots are single cameras; numbers are groups. Select a dot to watch live.</p>
+      </div>
       <div id="loadingHint" class="empty-hint" hidden><span class="spinner"></span> Loading the camera index…</div>
     </section>
+
     <section id="randomView" class="random-view" hidden aria-label="Random camera">
       <div class="random-wrap">
         <div id="randomMain">
@@ -73,49 +165,116 @@
             </div>
           </div>
           <div class="random-info">
-            <div class="random-text"><div class="random-name" id="rName">—</div><div class="random-place" id="rPlace"></div><div class="random-meta" id="rMeta"></div></div>
+            <div class="random-text">
+              <div class="random-name" id="rName">—</div>
+              <div class="random-place" id="rPlace"></div>
+              <div class="random-meta" id="rMeta"></div>
+            </div>
             <button type="button" class="star-btn random-star" id="rFav" aria-pressed="false" aria-label="Add to favorites" title="Add to favorites">☆</button>
             <button type="button" class="btn random-open" id="rOpen">Open in player</button>
           </div>
           <div class="random-controls">
             <button type="button" class="btn primary random-pause" id="rPause" aria-pressed="false"><span class="r-ico" id="rPauseIco">❚❚</span><span id="rPauseTxt">Pause</span></button>
-            <div class="random-timer-wrap"><span class="random-timer" id="rTimer">Next in 5s</span><span class="random-bar"><span id="rBar"></span></span></div>
+            <div class="random-timer-wrap">
+              <span class="random-timer" id="rTimer">Next in 5s</span>
+              <span class="random-bar"><span id="rBar"></span></span>
+            </div>
             <button type="button" class="btn random-sound" id="rSound" aria-pressed="true" title="Sound off">Sound off</button>
           </div>
           <p class="random-pool" id="rPool"></p>
         </div>
-        <div id="rEmpty" class="random-empty" hidden><strong>No cameras match these filters.</strong><p>Change or clear the filters to start Random mode.</p><button type="button" id="rClear" class="btn primary">Clear filters</button></div>
+        <div id="rEmpty" class="random-empty" hidden>
+          <strong>No cameras match these filters.</strong>
+          <p>Change or clear the filters to start Random mode.</p>
+          <button type="button" id="rClear" class="btn primary">Clear filters</button>
+        </div>
       </div>
     </section>
-    <div class="map-legend" id="legend" aria-hidden="true" hidden><span><i class="dot hls"></i> HLS video</span><span><i class="dot mjpeg"></i> MJPEG stream</span><span><i class="dot embed"></i> Publisher player</span></div>
+
+    <div class="map-legend" id="legend" aria-hidden="true" hidden>
+      <span><i class="dot hls"></i> HLS video</span>
+      <span><i class="dot mjpeg"></i> MJPEG stream</span>
+      <span><i class="dot embed"></i> Publisher player</span>
+    </div>
     <div id="mapNote" class="map-note" hidden></div>
   </div>
 </div>
+
+<!-- Advanced search -->
 <div id="advModal" class="modal adv-modal" hidden role="dialog" aria-modal="true" aria-labelledby="advTitle">
   <div class="modal-backdrop" data-adv-close="1"></div>
   <article class="adv-card">
     <button type="button" class="close-btn" id="advClose" aria-label="Close advanced search">×</button>
     <h2 id="advTitle">Advanced search</h2>
+    <p class="adv-sub">Narrow the map with more fields. These filters also work with the search, filters and favorites on the left.</p>
     <form id="advForm">
       <div class="adv-grid">
-        <label class="field wide"><span>Query</span><input id="advQ" type="search" placeholder="Place, road, publisher…" autocomplete="off"></label>
-        <label class="field"><span>View / Category</span><select id="advVC"><option value="">All views &amp; categories</option></select></label>
-        <label class="field"><span>Country</span><select id="advCountry"><option value="">All countries</option></select></label>
-        <label class="field"><span>State</span><select id="advState" disabled><option value="">Select a country first</option></select></label>
-        <label class="field"><span>City</span><select id="advCity" disabled><option value="">Select a country first</option></select></label>
-        <label class="field" id="advQualityField"><span>Quality</span><select id="advQuality"><option value="">All qualities</option><option value="fhd">Full HD (1080p+)</option><option value="hd">HD (720p+)</option><option value="sd">SD (under 720p)</option></select></label>
-        <label class="field" id="advSortField"><span>Sort by</span><select id="advSort"><option value="">Default</option><option value="online">Online</option><option value="fav">My favorites first</option><option value="name">Name (A–Z)</option></select></label>
+        <label class="field wide">
+          <span>Query</span>
+          <input id="advQ" type="search" placeholder="Place, road, publisher…" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>View / Category</span>
+          <select id="advVC"><option value="">All views &amp; categories</option></select>
+        </label>
+        <label class="field">
+          <span>Country</span>
+          <select id="advCountry"><option value="">All countries</option></select>
+        </label>
+        <label class="field">
+          <span>State</span>
+          <select id="advState" disabled><option value="">Select a country first</option></select>
+        </label>
+        <label class="field">
+          <span>City</span>
+          <select id="advCity" disabled><option value="">Select a country first</option></select>
+        </label>
+        <label class="field" id="advQualityField">
+          <span>Quality</span>
+          <select id="advQuality">
+            <option value="">All qualities</option>
+            <option value="fhd">Full HD (1080p+)</option>
+            <option value="hd">HD (720p+)</option>
+            <option value="sd">SD (under 720p)</option>
+          </select>
+        </label>
+        <label class="field" id="advSortField">
+          <span>Sort by</span>
+          <select id="advSort">
+            <option value="">Default</option>
+            <option value="online">Online</option>
+            <option value="fav">My favorites first</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </label>
       </div>
       <div class="adv-checks">
-        <label class="check adv-check"><input type="checkbox" id="advDaylight"><span class="switch" aria-hidden="true"></span><span>Daylight Now <small>daytime at the camera</small></span></label>
-        <label class="check adv-check" id="advMobileWrap"><input type="checkbox" id="advMobile"><span class="switch" aria-hidden="true"></span><span>For Mobile <small>480p or less, where known</small></span></label>
-        <label class="check adv-check" id="advSoundWrap"><input type="checkbox" id="advSound"><span class="switch" aria-hidden="true"></span><span>With Sound <small>listed audio track only</small></span></label>
+        <label class="check adv-check">
+          <input type="checkbox" id="advDaylight">
+          <span class="switch" aria-hidden="true"></span>
+          <span>Daylight Now <small>daytime at the camera</small></span>
+        </label>
+        <label class="check adv-check" id="advMobileWrap">
+          <input type="checkbox" id="advMobile">
+          <span class="switch" aria-hidden="true"></span>
+          <span>For Mobile <small>480p or less, where known</small></span>
+        </label>
+        <label class="check adv-check" id="advSoundWrap">
+          <input type="checkbox" id="advSound">
+          <span class="switch" aria-hidden="true"></span>
+          <span>With Sound <small>listed audio track only</small></span>
+        </label>
       </div>
-      <p class="adv-note" id="advDataNote"></p>
-      <div class="adv-actions"><button type="button" id="advReset" class="btn">Reset</button><button type="submit" id="advSearchBtn" class="btn primary">Search</button></div>
+      <p class="adv-note" id="advDataNote">Daylight Now uses the local sun position from each camera’s latitude, longitude and the clock.</p>
+      <div class="adv-actions">
+        <button type="button" id="advReset" class="btn">Reset</button>
+        <button type="submit" id="advSearchBtn" class="btn primary">Search</button>
+      </div>
     </form>
   </article>
 </div>
+
+<!-- Camera player -->
 <div id="player" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
   <div class="modal-backdrop" data-close="1"></div>
   <article class="player-card" id="playerCard" tabindex="-1">
@@ -125,8 +284,12 @@
       <div class="stage-media" id="stageMedia"></div>
       <span class="live-badge" id="liveBadge">LIVE</span>
     </div>
+
     <div class="player-info">
-      <div class="title-row"><h2 id="pTitle">—</h2><span class="type-chip" id="pType"></span></div>
+      <div class="title-row">
+        <h2 id="pTitle">—</h2>
+        <span class="type-chip" id="pType"></span>
+      </div>
       <p class="place" id="pPlace"></p>
       <p class="credit" id="pCredit"></p>
       <div class="meta-row" id="pMeta"></div>
@@ -140,8 +303,10 @@
     </div>
   </article>
 </div>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p class="noscript">WorldCams needs JavaScript to show the live map. Please enable JavaScript in your browser.</p></noscript>
+
 <script src="/vendor/leaflet.js"></script>
 <script src="/vendor/markercluster.js"></script>
 <script src="/vendor/hls.min.js"></script>
