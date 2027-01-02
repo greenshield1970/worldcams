@@ -112,13 +112,20 @@ def tile_key(lat, lon, size):
 
 
 def compact(c):
-    return {
+    rec = {
         "i": c["id"], "n": c["name"], "a": c["lat"], "o": c["lon"],
         "c": c["category"], "t": c["type"], "k": c["country"],
         "l": c["city"], "r": c["region"], "p": c["publisher_name"],
         "s": c["source"], "u": c["url"], "g": c["page"], "v": 1 if c["live"] else 0,
         "z": c.get("tags", []),
     }
+    # Added fields only (desktop app stays compatible): stream height for Quality and
+    # Mobile filters, and au=1 when the stream states an audio track (With Sound).
+    if c.get("height"):
+        rec["h"] = int(c["height"])
+    if c.get("audio"):
+        rec["au"] = 1
+    return rec
 
 
 # Third-party browser libraries, vendored into site/vendor/ so the site never calls a CDN.
@@ -198,6 +205,20 @@ def main():
         c["live"] = (st == "ok")
         c["probe"] = ent.get("detail") or st
         c["checked_at"] = datetime.fromtimestamp(ent.get("ts", 0), tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        # Stream facts from the probe playlist or the source dataset.
+        height = c.get("height") or ent.get("h")
+        width = c.get("width") or ent.get("w")
+        if height:
+            c["height"] = int(height)
+            if width:
+                c["width"] = int(width)
+        else:
+            c.pop("height", None)
+            c.pop("width", None)
+        if ent.get("audio") is True or c.get("audio") is True:
+            c["audio"] = True
+        else:
+            c.pop("audio", None)
         seen_urls.add(key)
         seen_ids.add(c["id"])
         kept.append(c)
@@ -275,6 +296,10 @@ def main():
             for k, n in sorted(pub_counts.items(), key=lambda kv: (-kv[1], kv[0])) if k
         ],
         "types": [{"id": k, "name": TYPE_LABELS.get(k, k), "count": n} for k, n in type_counts.most_common()],
+        "features": {
+            "height": sum(1 for c in kept if c.get("height")),
+            "audio": sum(1 for c in kept if c.get("audio")),
+        },
         "dropped": dict(dropped.most_common()),
     }
     save_json(os.path.join(data_out, "cams-meta.json"), meta, indent=1)
@@ -311,6 +336,7 @@ def main():
     print("By source:", dict(src_counts))
     print("By type:", dict(type_counts))
     print("View types:", {name: view_counts.get(k, 0) for k, name in VIEW_ORDER})
+    print("Stream facts:", meta["features"])
     print("Top countries:", country_counts.most_common(10))
     return 0
 

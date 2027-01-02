@@ -8,6 +8,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -222,6 +223,10 @@ def normalize_les(path):
         scene = (p.get("scene_type") or "").lower()
         category = "traffic" if scene in ("traffic", "highway", "road") or env == "traffic" else ("city" if env == "urban" else "scenic")
         hid = hashlib.sha1(url.encode("utf-8")).hexdigest()[:12]
+        width = height = None
+        m = re.match(r"\s*(\d+)\s*x\s*(\d+)\s*$", str(p.get("resolution") or ""))
+        if m:
+            width, height = int(m.group(1)), int(m.group(2))
         out.append({
             "id": f"les:{fam}-{hid}",
             "name": (p.get("name") or "Public camera").strip(),
@@ -238,6 +243,8 @@ def normalize_les(path):
             "source": "les",
             "credit": f"{attribution} · via {LES_CREDIT}",
             "page": pub_page,
+            "width": width,
+            "height": height,
         })
     return out
 
@@ -270,6 +277,8 @@ def normalize_opencctv(path):
             slug = (r.get("source") or "").strip()
             native = r.get("id") or ""
             name = (r.get("name") or "").strip() or "Public camera"
+            # OpenCCTV's own audio check: has_audio 2 means a measured audio track with sound.
+            audio = True if r.get("has_audio") == 2 else None
             out.append({
                 "id": "opencctv:" + native,
                 "name": name,
@@ -286,6 +295,7 @@ def normalize_opencctv(path):
                 "source": "opencctv",
                 "credit": f"{publisher_name(slug)} · listed by OpenCCTV",
                 "page": f"https://opencctv.org/cameras/{native}",
+                "audio": audio,
             })
     return out
 
@@ -455,8 +465,10 @@ def main():
     les = fetch_les(args.refresh)
     house = fetch_house(args.refresh)
     bar = fetch_bar(args.refresh)
-    cams = (normalize_opencctv(oc) + normalize_caltrans(ct) + normalize_les(les)
-            + normalize_house(house) + normalize_bar(bar))
+    # Curated owner-published lists come first so they win the URL dedupe against
+    # the same stream found in OpenCCTV or LES (with the venue's own name and place).
+    cams = (normalize_house(house) + normalize_bar(bar)
+            + normalize_opencctv(oc) + normalize_caltrans(ct) + normalize_les(les))
     save_json(os.path.join(DATA, "unprobed.json"), cams)
     print(f"Normalised {len(cams)} live-stream candidates -> data/unprobed.json", flush=True)
 
