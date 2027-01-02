@@ -410,7 +410,8 @@ button, input, select { font: inherit; color: inherit; }
   .map-legend { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); justify-content: center; gap: 10px; }
   .brand-name { display: none; }
   .fav-label { display: none; }
-  .search { height: 38px; }
+  .topbar { gap: 8px; padding-left: 8px; padding-right: 8px; }
+  .search { height: 38px; min-width: 0; flex: 1 1 0; }
   .top-actions { gap: 4px; }
   #filtersBtn span:first-of-type { display: none; }
   .modal { padding: 0; align-items: flex-end; }
